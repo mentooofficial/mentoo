@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { useMenteeProfile } from "@/components/mentoo/mentee-profile";
 import { Avatar, Icon, MenteeShell, Verified, mentors, pageHead } from "@/components/mentoo/ui";
 
 export const Route = createFileRoute("/mentee/")({
@@ -9,6 +10,8 @@ export const Route = createFileRoute("/mentee/")({
 });
 
 function MenteeHome() {
+  const profile = useMenteeProfile();
+  const firstName = profile.name.split(/\s+/)[0] ?? profile.name;
   return (
     <MenteeShell on="/mentee">
       <div className="brand">
@@ -16,7 +19,7 @@ function MenteeHome() {
         <span className="m sm">Connect · Grow · Succeed</span>
       </div>
       <div className="ban">
-        <div>Halo, Sholiqin ! 👋</div>
+        <div>Halo, {firstName} ! 👋</div>
         <h2>Temukan Mentor Terbaik untuk Karirmu</h2>
         <Link className="btn" to="/mentee/cari">
           <Icon name="search" /> Cari Mentor

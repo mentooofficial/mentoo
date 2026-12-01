@@ -218,3 +218,11 @@ input.in{width:100%;border:0;padding:0;background:0;outline:0}
 .dw{position:fixed;top:0;bottom:0;left:0;width:360px;max-width:88%;background:#fff;transform:translateX(-100%);transition:.25s;z-index:21;overflow:auto}.dw.on{transform:none}
 .dw .dh{padding:20px 22px 20px 20px;border-bottom:1px solid var(--l);font-size:16px}.dw .hi{display:block;padding:12px 15px;border-bottom:1px solid #f1f3f5;cursor:pointer}.dw .hi:hover{background:#f8fafc}
 @media(max-width:820px){.hero .wrap>div.g2,.g3,.mentoo footer .g{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.stats.f{grid-template-columns:1fr 1fr}.side{width:64px}.side .hd,.nv span{display:none}.float{display:none}.mentoo h1{font-size:32px}}
+
+/* Mentee data form: additions in the same style as the supplied Mentoo CSS. */
+.of{padding:22px;margin-top:6px}.of label{display:block;margin:14px 0 6px}
+.fi{width:100%;border:1px solid var(--l);border-radius:10px;padding:10px 12px;background:#fff;outline:0}.fi:focus{border-color:var(--b)}.fi[aria-invalid]{border-color:#ef4444}
+.fg{border:0;padding:0;margin:12px 0 0}.fg legend{margin-bottom:6px}.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--l);background:#fff;color:var(--t);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer}.chip.on{background:var(--b);border-color:var(--b);color:#fff}
+.chip:focus-visible,.fi:focus-visible{box-shadow:0 0 0 3px var(--bl)}
+.er{color:#ef4444;font-size:12px;margin-top:6px}.btn:disabled{opacity:.6;cursor:default}

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MenteeRouteImport } from './routes/mentee'
 import { Route as MenteeIndexRouteImport } from './routes/mentee.index'
 import { Route as MenteeCariRouteImport } from './routes/mentee.cari'
 import { Route as MenteeChatRouteImport } from './routes/mentee.chat'
@@ -20,29 +21,35 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MenteeIndexRoute = MenteeIndexRouteImport.update({
-  id: '/mentee/',
-  path: '/mentee/',
+const MenteeRoute = MenteeRouteImport.update({
+  id: '/mentee',
+  path: '/mentee',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MenteeIndexRoute = MenteeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MenteeRoute,
 } as any)
 const MenteeCariRoute = MenteeCariRouteImport.update({
-  id: '/mentee/cari',
-  path: '/mentee/cari',
-  getParentRoute: () => rootRouteImport,
+  id: '/cari',
+  path: '/cari',
+  getParentRoute: () => MenteeRoute,
 } as any)
 const MenteeChatRoute = MenteeChatRouteImport.update({
-  id: '/mentee/chat',
-  path: '/mentee/chat',
-  getParentRoute: () => rootRouteImport,
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => MenteeRoute,
 } as any)
 const MenteeProfilRoute = MenteeProfilRouteImport.update({
-  id: '/mentee/profil',
-  path: '/mentee/profil',
-  getParentRoute: () => rootRouteImport,
+  id: '/profil',
+  path: '/profil',
+  getParentRoute: () => MenteeRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/mentee': typeof MenteeRouteWithChildren
   '/mentee/cari': typeof MenteeCariRoute
   '/mentee/chat': typeof MenteeChatRoute
   '/mentee/profil': typeof MenteeProfilRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/mentee': typeof MenteeRouteWithChildren
   '/mentee/cari': typeof MenteeCariRoute
   '/mentee/chat': typeof MenteeChatRoute
   '/mentee/profil': typeof MenteeProfilRoute
@@ -66,12 +74,18 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/mentee/cari' | '/mentee/chat' | '/mentee/profil' | '/mentee/'
+    | '/'
+    | '/mentee'
+    | '/mentee/cari'
+    | '/mentee/chat'
+    | '/mentee/profil'
+    | '/mentee/'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/mentee/cari' | '/mentee/chat' | '/mentee/profil' | '/mentee'
   id:
     | '__root__'
     | '/'
+    | '/mentee'
     | '/mentee/cari'
     | '/mentee/chat'
     | '/mentee/profil'
@@ -80,10 +94,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  MenteeCariRoute: typeof MenteeCariRoute
-  MenteeChatRoute: typeof MenteeChatRoute
-  MenteeProfilRoute: typeof MenteeProfilRoute
-  MenteeIndexRoute: typeof MenteeIndexRoute
+  MenteeRoute: typeof MenteeRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -95,43 +106,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mentee': {
+      id: '/mentee'
+      path: '/mentee'
+      fullPath: '/mentee'
+      preLoaderRoute: typeof MenteeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mentee/': {
       id: '/mentee/'
-      path: '/mentee'
+      path: '/'
       fullPath: '/mentee/'
       preLoaderRoute: typeof MenteeIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof MenteeRoute
     }
     '/mentee/cari': {
       id: '/mentee/cari'
-      path: '/mentee/cari'
+      path: '/cari'
       fullPath: '/mentee/cari'
       preLoaderRoute: typeof MenteeCariRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof MenteeRoute
     }
     '/mentee/chat': {
       id: '/mentee/chat'
-      path: '/mentee/chat'
+      path: '/chat'
       fullPath: '/mentee/chat'
       preLoaderRoute: typeof MenteeChatRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof MenteeRoute
     }
     '/mentee/profil': {
       id: '/mentee/profil'
-      path: '/mentee/profil'
+      path: '/profil'
       fullPath: '/mentee/profil'
       preLoaderRoute: typeof MenteeProfilRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof MenteeRoute
     }
   }
 }
 
-const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+interface MenteeRouteChildren {
+  MenteeCariRoute: typeof MenteeCariRoute
+  MenteeChatRoute: typeof MenteeChatRoute
+  MenteeProfilRoute: typeof MenteeProfilRoute
+  MenteeIndexRoute: typeof MenteeIndexRoute
+}
+
+const MenteeRouteChildren: MenteeRouteChildren = {
   MenteeCariRoute: MenteeCariRoute,
   MenteeChatRoute: MenteeChatRoute,
   MenteeProfilRoute: MenteeProfilRoute,
   MenteeIndexRoute: MenteeIndexRoute,
+}
+
+const MenteeRouteWithChildren =
+  MenteeRoute._addFileChildren(MenteeRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  MenteeRoute: MenteeRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

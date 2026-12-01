@@ -32,3 +32,7 @@ use the editor.
 ## Mentoo UI
 - The Mentoo look is the user's own CSS, ported verbatim into the end of `src/styles.css` (short class names such as `.card`, `.btn`, `.row`); pages use those classes inside a `.mentoo` wrapper instead of Tailwind utilities. Why: the user requires the screens to match their supplied HTML exactly.
 - Shared Mentoo pieces (icons, avatar, bottom tab bar) live in `src/components/mentoo/ui.tsx`. Why: one source for markup repeated on every screen.
+
+## Mentee data form
+- Every `/mentee/*` screen renders inside `src/routes/mentee.tsx`, which shows the data form until it is completed and then provides the answers through `useMenteeProfile()`. Why: one gate for all mentee screens.
+- Form rules, the interest list and the browser-storage helpers live in `src/lib/mentee-profile.ts`; answers are inserted into the insert-only `mentees` table and a copy is kept on the device. Why: there is no sign-in yet, so visitors cannot read rows back.
