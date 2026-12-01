@@ -30,6 +30,8 @@ export function MenteeForm({ onDone }: { onDone: (profile: MenteeProfile) => voi
 
   function toggle(item: string) {
     setInterests((cur) => (cur.includes(item) ? cur.filter((i) => i !== item) : [...cur, item]));
+    // The "pick at least 2" message goes away as soon as the selection changes.
+    setErrors(({ interests: _stale, ...rest }) => rest);
   }
 
   async function submit(e: FormEvent) {
