@@ -27,6 +27,19 @@ const P = {
   clk: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
   x: "M18 6L6 18M6 6l12 12",
   book: "M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z",
+  hist: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2",
+  edit: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
+  trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6",
+  r: "M9 18l6-6-6-6",
+  d: "M6 9l6 6 6-6",
+  u: "M18 15l-6-6-6 6",
+  plus: "M12 5v14M5 12h14",
+  save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8",
+  file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
+  mail: "M4 4h16v16H4zM22 6l-10 7L2 6",
+  ph: "M22 17v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2 4.2 2 2 0 0 1 4 2h3l2 5-2.5 1.5a16 16 0 0 0 7 7L15 13l5 2z",
+  up: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
+  ck2: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 12l3 3 5-6",
 } as const;
 
 export type IconName = keyof typeof P;
@@ -123,4 +136,23 @@ export function pageHead(title: string, description: string) {
       { name: "twitter:card", content: "summary" },
     ],
   };
+}
+
+// Shown when a signed-in user's saved data could not be loaded.
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="mentoo">
+      <div className="mob">
+        <div className="card of" role="alert">
+          <b>Data belum bisa dimuat.</b>
+          <p className="m" style={{ margin: "4px 0 14px" }}>
+            Periksa koneksi lalu coba lagi.
+          </p>
+          <button className="btn" type="button" onClick={onRetry}>
+            Coba lagi
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

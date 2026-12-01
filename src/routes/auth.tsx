@@ -5,10 +5,14 @@ import { Brand, InterestPicker } from "@/components/mentoo/mentee-profile";
 import { pageHead } from "@/components/mentoo/ui";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_PASSWORD, fieldErrors, signInSchema, signUpSchema } from "@/lib/mentee-profile";
+import { mentorAccountSchema } from "@/lib/mentor-profile";
 
 export const Route = createFileRoute("/auth")({
+  // `tujuan=mentor` marks someone on their way to the mentor portal.
+  validateSearch: (search: Record<string, unknown>): { tujuan?: "mentor" } =>
+    search["tujuan"] === "mentor" ? { tujuan: "mentor" } : {},
   head: () =>
-    pageHead("Masuk atau Daftar – Mentoo", "Masuk ke akun Mentoo kamu atau daftar sebagai mentee baru."),
+    pageHead("Masuk atau Daftar – Mentoo", "Masuk ke akun Mentoo atau daftar sebagai mentee maupun mentor."),
   component: AuthPage,
 });
 
@@ -36,6 +40,8 @@ function authMessage(error: { message: string; code?: string | undefined }): str
 
 function AuthPage() {
   const navigate = useNavigate();
+  const forMentor = Route.useSearch().tujuan === "mentor";
+  const home = forMentor ? "/mentor" : "/mentee";
   const [mode, setMode] = useState<Mode>("masuk");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -49,12 +55,12 @@ function AuthPage() {
   useEffect(() => {
     let active = true;
     void supabase.auth.getSession().then(({ data }) => {
-      if (active && data.session) void navigate({ to: "/mentee", replace: true });
+      if (active && data.session) void navigate({ to: home, replace: true });
     });
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, home]);
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -72,21 +78,25 @@ function AuthPage() {
       const { error } = await supabase.auth.signInWithPassword(parsed.data);
       setBusy(false);
       if (error) return setErrors({ form: authMessage(error) });
-      await navigate({ to: "/mentee", replace: true });
+      await navigate({ to: home, replace: true });
       return;
     }
 
-    const parsed = signUpSchema.safeParse({ name, email, password, interests });
+    // A mentor account starts with email and password only; the application form follows after sign-in.
+    const mentee = forMentor ? null : signUpSchema.safeParse({ name, email, password, interests });
+    const parsed = mentee ?? mentorAccountSchema.safeParse({ email, password });
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth`,
-        data: { name: parsed.data.name, interests: parsed.data.interests },
-      },
+      options: mentee?.success
+        ? {
+            emailRedirectTo: `${window.location.origin}/auth`,
+            data: { name: mentee.data.name, interests: mentee.data.interests },
+          }
+        : { emailRedirectTo: `${window.location.origin}/auth?tujuan=mentor` },
     });
     setBusy(false);
     if (error) return setErrors({ form: authMessage(error) });
@@ -95,7 +105,7 @@ function AuthPage() {
       return setErrors({ form: "Email ini sudah terdaftar. Silakan masuk." });
     }
     if (data.session) {
-      await navigate({ to: "/mentee", replace: true });
+      await navigate({ to: home, replace: true });
       return;
     }
     // No session yet: the account must be confirmed from the email first.
@@ -137,14 +147,16 @@ function AuthPage() {
                 Daftar
               </button>
             </div>
-            <h3 style={{ fontSize: 20 }}>{mode === "masuk" ? "Masuk ke Akun Kamu" : "Buat Akun Mentee"}</h3>
+            <h3 style={{ fontSize: 20 }}>{mode === "masuk" ? "Masuk ke Akun Kamu" : forMentor ? "Buat Akun Mentor" : "Buat Akun Mentee"}</h3>
             <p className="m" style={{ margin: "4px 0 4px" }}>
               {mode === "masuk"
                 ? "Gunakan email dan kata sandi yang sudah terdaftar."
-                : "Isi data berikut untuk mulai mencari mentor."}
+                : forMentor
+                  ? "Buat akun terlebih dahulu, lalu lengkapi formulir pengajuan mentor."
+                  : "Isi data berikut untuk mulai mencari mentor."}
             </p>
 
-            {mode === "daftar" && (
+            {mode === "daftar" && !forMentor && (
               <>
                 <label className="b sm" htmlFor="auth-name">
                   Nama
@@ -195,7 +207,7 @@ function AuthPage() {
             />
             {errors["password"] && <div className="er">{errors["password"]}</div>}
 
-            {mode === "daftar" && (
+            {mode === "daftar" && !forMentor && (
               <InterestPicker
                 value={interests}
                 error={errors["interests"]}

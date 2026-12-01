@@ -99,9 +99,9 @@ function Landing() {
           <div className="nav">
             <Logo />
             <div className="row">
-              <a className="btn out sm" style={{ background: "none", border: 0 }}>
+              <Link className="btn out sm" style={{ background: "none", border: 0 }} to="/mentor">
                 Ajukan Profil Mentor
-              </a>
+              </Link>
               <Link className="btn sm" to="/mentee">
                 Coba Gratis <Icon name="ar" />
               </Link>
@@ -401,9 +401,9 @@ function Landing() {
               </span>
             ))}
           </div>
-          <a className="btn w">
+          <Link className="btn w" to="/mentor">
             Ajukan Profil Mentor <Icon name="ar" />
-          </a>
+          </Link>
         </div>
       </div>
 

@@ -39,6 +39,115 @@ export type Database = {
         }
         Relationships: []
       }
+      mentor_chatbots: {
+        Row: {
+          created_at: string
+          mentor_id: string
+          personality: string
+          prompt: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          mentor_id: string
+          personality?: string
+          prompt?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          mentor_id?: string
+          personality?: string
+          prompt?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mentor_chatbots_mentor_id_fkey"
+            columns: ["mentor_id"]
+            isOneToOne: true
+            referencedRelation: "mentors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mentor_knowledge: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_active: boolean
+          mentor_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          mentor_id: string
+          title: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          mentor_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mentor_knowledge_mentor_id_fkey"
+            columns: ["mentor_id"]
+            isOneToOne: false
+            referencedRelation: "mentors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mentors: {
+        Row: {
+          created_at: string
+          cv_file_name: string
+          cv_path: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          status: string
+          university: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cv_file_name: string
+          cv_path: string
+          email: string
+          id: string
+          name: string
+          phone: string
+          status?: string
+          university: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cv_file_name?: string
+          cv_path?: string
+          email?: string
+          id?: string
+          name?: string
+          phone?: string
+          status?: string
+          university?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string

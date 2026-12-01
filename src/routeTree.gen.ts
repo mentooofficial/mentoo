@@ -12,10 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedMenteeRouteImport } from './routes/_authenticated/mentee'
+import { Route as AuthenticatedMentorRouteImport } from './routes/_authenticated/mentor'
 import { Route as AuthenticatedMenteeIndexRouteImport } from './routes/_authenticated/mentee.index'
 import { Route as AuthenticatedMenteeCariRouteImport } from './routes/_authenticated/mentee.cari'
 import { Route as AuthenticatedMenteeChatRouteImport } from './routes/_authenticated/mentee.chat'
 import { Route as AuthenticatedMenteeProfilRouteImport } from './routes/_authenticated/mentee.profil'
+import { Route as AuthenticatedMentorIndexRouteImport } from './routes/_authenticated/mentor.index'
+import { Route as AuthenticatedMentorProfilRouteImport } from './routes/_authenticated/mentor.profil'
+import { Route as AuthenticatedMentorVaultRouteImport } from './routes/_authenticated/mentor.vault'
+import { Route as AuthenticatedMentorRiwayatIndexRouteImport } from './routes/_authenticated/mentor.riwayat.index'
+import { Route as AuthenticatedMentorRiwayatNamaRouteImport } from './routes/_authenticated/mentor.riwayat.$nama'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,36 +38,83 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedMenteeIndexRoute =
-  AuthenticatedMenteeIndexRouteImport.update({
-    id: '/mentee/',
-    path: '/mentee/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMenteeCariRoute = AuthenticatedMenteeCariRouteImport.update({
-  id: '/mentee/cari',
-  path: '/mentee/cari',
+const AuthenticatedMenteeRoute = AuthenticatedMenteeRouteImport.update({
+  id: '/mentee',
+  path: '/mentee',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedMenteeChatRoute = AuthenticatedMenteeChatRouteImport.update({
-  id: '/mentee/chat',
-  path: '/mentee/chat',
+const AuthenticatedMentorRoute = AuthenticatedMentorRouteImport.update({
+  id: '/mentor',
+  path: '/mentor',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMenteeIndexRoute =
+  AuthenticatedMenteeIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMenteeRoute,
+  } as any)
+const AuthenticatedMenteeCariRoute = AuthenticatedMenteeCariRouteImport.update({
+  id: '/cari',
+  path: '/cari',
+  getParentRoute: () => AuthenticatedMenteeRoute,
+} as any)
+const AuthenticatedMenteeChatRoute = AuthenticatedMenteeChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthenticatedMenteeRoute,
 } as any)
 const AuthenticatedMenteeProfilRoute =
   AuthenticatedMenteeProfilRouteImport.update({
-    id: '/mentee/profil',
-    path: '/mentee/profil',
-    getParentRoute: () => AuthenticatedRouteRoute,
+    id: '/profil',
+    path: '/profil',
+    getParentRoute: () => AuthenticatedMenteeRoute,
+  } as any)
+const AuthenticatedMentorIndexRoute =
+  AuthenticatedMentorIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMentorRoute,
+  } as any)
+const AuthenticatedMentorProfilRoute =
+  AuthenticatedMentorProfilRouteImport.update({
+    id: '/profil',
+    path: '/profil',
+    getParentRoute: () => AuthenticatedMentorRoute,
+  } as any)
+const AuthenticatedMentorVaultRoute =
+  AuthenticatedMentorVaultRouteImport.update({
+    id: '/vault',
+    path: '/vault',
+    getParentRoute: () => AuthenticatedMentorRoute,
+  } as any)
+const AuthenticatedMentorRiwayatIndexRoute =
+  AuthenticatedMentorRiwayatIndexRouteImport.update({
+    id: '/riwayat/',
+    path: '/riwayat/',
+    getParentRoute: () => AuthenticatedMentorRoute,
+  } as any)
+const AuthenticatedMentorRiwayatNamaRoute =
+  AuthenticatedMentorRiwayatNamaRouteImport.update({
+    id: '/riwayat/$nama',
+    path: '/riwayat/$nama',
+    getParentRoute: () => AuthenticatedMentorRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/mentee': typeof AuthenticatedMenteeRouteWithChildren
+  '/mentor': typeof AuthenticatedMentorRouteWithChildren
   '/mentee/cari': typeof AuthenticatedMenteeCariRoute
   '/mentee/chat': typeof AuthenticatedMenteeChatRoute
   '/mentee/profil': typeof AuthenticatedMenteeProfilRoute
+  '/mentor/profil': typeof AuthenticatedMentorProfilRoute
+  '/mentor/vault': typeof AuthenticatedMentorVaultRoute
   '/mentee/': typeof AuthenticatedMenteeIndexRoute
+  '/mentor/': typeof AuthenticatedMentorIndexRoute
+  '/mentor/riwayat/$nama': typeof AuthenticatedMentorRiwayatNamaRoute
+  '/mentor/riwayat/': typeof AuthenticatedMentorRiwayatIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -68,27 +122,46 @@ export interface FileRoutesByTo {
   '/mentee/cari': typeof AuthenticatedMenteeCariRoute
   '/mentee/chat': typeof AuthenticatedMenteeChatRoute
   '/mentee/profil': typeof AuthenticatedMenteeProfilRoute
+  '/mentor/profil': typeof AuthenticatedMentorProfilRoute
+  '/mentor/vault': typeof AuthenticatedMentorVaultRoute
   '/mentee': typeof AuthenticatedMenteeIndexRoute
+  '/mentor': typeof AuthenticatedMentorIndexRoute
+  '/mentor/riwayat/$nama': typeof AuthenticatedMentorRiwayatNamaRoute
+  '/mentor/riwayat': typeof AuthenticatedMentorRiwayatIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/mentee': typeof AuthenticatedMenteeRouteWithChildren
+  '/_authenticated/mentor': typeof AuthenticatedMentorRouteWithChildren
   '/_authenticated/mentee/cari': typeof AuthenticatedMenteeCariRoute
   '/_authenticated/mentee/chat': typeof AuthenticatedMenteeChatRoute
   '/_authenticated/mentee/profil': typeof AuthenticatedMenteeProfilRoute
+  '/_authenticated/mentor/profil': typeof AuthenticatedMentorProfilRoute
+  '/_authenticated/mentor/vault': typeof AuthenticatedMentorVaultRoute
   '/_authenticated/mentee/': typeof AuthenticatedMenteeIndexRoute
+  '/_authenticated/mentor/': typeof AuthenticatedMentorIndexRoute
+  '/_authenticated/mentor/riwayat/$nama': typeof AuthenticatedMentorRiwayatNamaRoute
+  '/_authenticated/mentor/riwayat/': typeof AuthenticatedMentorRiwayatIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/mentee'
+    | '/mentor'
     | '/mentee/cari'
     | '/mentee/chat'
     | '/mentee/profil'
+    | '/mentor/profil'
+    | '/mentor/vault'
     | '/mentee/'
+    | '/mentor/'
+    | '/mentor/riwayat/$nama'
+    | '/mentor/riwayat/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -96,16 +169,28 @@ export interface FileRouteTypes {
     | '/mentee/cari'
     | '/mentee/chat'
     | '/mentee/profil'
+    | '/mentor/profil'
+    | '/mentor/vault'
     | '/mentee'
+    | '/mentor'
+    | '/mentor/riwayat/$nama'
+    | '/mentor/riwayat'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/mentee'
+    | '/_authenticated/mentor'
     | '/_authenticated/mentee/cari'
     | '/_authenticated/mentee/chat'
     | '/_authenticated/mentee/profil'
+    | '/_authenticated/mentor/profil'
+    | '/_authenticated/mentor/vault'
     | '/_authenticated/mentee/'
+    | '/_authenticated/mentor/'
+    | '/_authenticated/mentor/riwayat/$nama'
+    | '/_authenticated/mentor/riwayat/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -137,49 +222,130 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/mentee': {
+      id: '/_authenticated/mentee'
+      path: '/mentee'
+      fullPath: '/mentee'
+      preLoaderRoute: typeof AuthenticatedMenteeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mentor': {
+      id: '/_authenticated/mentor'
+      path: '/mentor'
+      fullPath: '/mentor'
+      preLoaderRoute: typeof AuthenticatedMentorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mentee/': {
       id: '/_authenticated/mentee/'
-      path: '/mentee'
+      path: '/'
       fullPath: '/mentee/'
       preLoaderRoute: typeof AuthenticatedMenteeIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMenteeRoute
     }
     '/_authenticated/mentee/cari': {
       id: '/_authenticated/mentee/cari'
-      path: '/mentee/cari'
+      path: '/cari'
       fullPath: '/mentee/cari'
       preLoaderRoute: typeof AuthenticatedMenteeCariRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMenteeRoute
     }
     '/_authenticated/mentee/chat': {
       id: '/_authenticated/mentee/chat'
-      path: '/mentee/chat'
+      path: '/chat'
       fullPath: '/mentee/chat'
       preLoaderRoute: typeof AuthenticatedMenteeChatRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMenteeRoute
     }
     '/_authenticated/mentee/profil': {
       id: '/_authenticated/mentee/profil'
-      path: '/mentee/profil'
+      path: '/profil'
       fullPath: '/mentee/profil'
       preLoaderRoute: typeof AuthenticatedMenteeProfilRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      parentRoute: typeof AuthenticatedMenteeRoute
+    }
+    '/_authenticated/mentor/': {
+      id: '/_authenticated/mentor/'
+      path: '/'
+      fullPath: '/mentor/'
+      preLoaderRoute: typeof AuthenticatedMentorIndexRouteImport
+      parentRoute: typeof AuthenticatedMentorRoute
+    }
+    '/_authenticated/mentor/profil': {
+      id: '/_authenticated/mentor/profil'
+      path: '/profil'
+      fullPath: '/mentor/profil'
+      preLoaderRoute: typeof AuthenticatedMentorProfilRouteImport
+      parentRoute: typeof AuthenticatedMentorRoute
+    }
+    '/_authenticated/mentor/vault': {
+      id: '/_authenticated/mentor/vault'
+      path: '/vault'
+      fullPath: '/mentor/vault'
+      preLoaderRoute: typeof AuthenticatedMentorVaultRouteImport
+      parentRoute: typeof AuthenticatedMentorRoute
+    }
+    '/_authenticated/mentor/riwayat/': {
+      id: '/_authenticated/mentor/riwayat/'
+      path: '/riwayat'
+      fullPath: '/mentor/riwayat/'
+      preLoaderRoute: typeof AuthenticatedMentorRiwayatIndexRouteImport
+      parentRoute: typeof AuthenticatedMentorRoute
+    }
+    '/_authenticated/mentor/riwayat/$nama': {
+      id: '/_authenticated/mentor/riwayat/$nama'
+      path: '/riwayat/$nama'
+      fullPath: '/mentor/riwayat/$nama'
+      preLoaderRoute: typeof AuthenticatedMentorRiwayatNamaRouteImport
+      parentRoute: typeof AuthenticatedMentorRoute
     }
   }
 }
 
-interface AuthenticatedRouteRouteChildren {
+interface AuthenticatedMenteeRouteChildren {
   AuthenticatedMenteeCariRoute: typeof AuthenticatedMenteeCariRoute
   AuthenticatedMenteeChatRoute: typeof AuthenticatedMenteeChatRoute
   AuthenticatedMenteeProfilRoute: typeof AuthenticatedMenteeProfilRoute
   AuthenticatedMenteeIndexRoute: typeof AuthenticatedMenteeIndexRoute
 }
 
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+const AuthenticatedMenteeRouteChildren: AuthenticatedMenteeRouteChildren = {
   AuthenticatedMenteeCariRoute: AuthenticatedMenteeCariRoute,
   AuthenticatedMenteeChatRoute: AuthenticatedMenteeChatRoute,
   AuthenticatedMenteeProfilRoute: AuthenticatedMenteeProfilRoute,
   AuthenticatedMenteeIndexRoute: AuthenticatedMenteeIndexRoute,
+}
+
+const AuthenticatedMenteeRouteWithChildren =
+  AuthenticatedMenteeRoute._addFileChildren(AuthenticatedMenteeRouteChildren)
+
+interface AuthenticatedMentorRouteChildren {
+  AuthenticatedMentorProfilRoute: typeof AuthenticatedMentorProfilRoute
+  AuthenticatedMentorVaultRoute: typeof AuthenticatedMentorVaultRoute
+  AuthenticatedMentorIndexRoute: typeof AuthenticatedMentorIndexRoute
+  AuthenticatedMentorRiwayatNamaRoute: typeof AuthenticatedMentorRiwayatNamaRoute
+  AuthenticatedMentorRiwayatIndexRoute: typeof AuthenticatedMentorRiwayatIndexRoute
+}
+
+const AuthenticatedMentorRouteChildren: AuthenticatedMentorRouteChildren = {
+  AuthenticatedMentorProfilRoute: AuthenticatedMentorProfilRoute,
+  AuthenticatedMentorVaultRoute: AuthenticatedMentorVaultRoute,
+  AuthenticatedMentorIndexRoute: AuthenticatedMentorIndexRoute,
+  AuthenticatedMentorRiwayatNamaRoute: AuthenticatedMentorRiwayatNamaRoute,
+  AuthenticatedMentorRiwayatIndexRoute: AuthenticatedMentorRiwayatIndexRoute,
+}
+
+const AuthenticatedMentorRouteWithChildren =
+  AuthenticatedMentorRoute._addFileChildren(AuthenticatedMentorRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedMenteeRoute: typeof AuthenticatedMenteeRouteWithChildren
+  AuthenticatedMentorRoute: typeof AuthenticatedMentorRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedMenteeRoute: AuthenticatedMenteeRouteWithChildren,
+  AuthenticatedMentorRoute: AuthenticatedMentorRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =

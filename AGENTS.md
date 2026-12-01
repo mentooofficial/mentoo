@@ -35,6 +35,15 @@ use the editor.
 
 ## Accounts and mentee data
 - Sign-in and sign-up share `src/routes/auth.tsx`; every signed-in screen lives under `src/routes/_authenticated/`, whose `route.tsx` redirects to `/auth` without a session. Why: one gate, per the Supabase Auth route rules.
-- `_authenticated/route.tsx` also loads the user's `profiles` row and shows the completion form until it has a name and enough interests, then provides it through `useMenteeProfile()`. Why: accounts created without sign-up answers still end up with complete data.
+- `_authenticated/route.tsx` checks the session only; each portal has its own layout route beside it that gates on that portal's data. Why: one account may open the mentee screens, the mentor portal or both.
+- `_authenticated/mentee.tsx` loads the user's `profiles` row and shows the completion form until it has a name and enough interests, then provides it through `useMenteeProfile()`. Why: accounts created without sign-up answers still end up with complete data.
 - The `profiles` row is created by the `on_auth_user_created` trigger from the sign-up metadata, not by the browser. Why: with email confirmation on there is no session right after sign-up.
 - Form rules and the interest list live in `src/lib/mentee-profile.ts`. Why: sign-up, completion and tests share one definition.
+
+## Mentor portal
+- `_authenticated/mentor.tsx` loads the user's `mentors` row (keyed by the account id) and shows the application form until it exists, then provides it through `useMentor()`; shared mentor pieces (shell, form, CV upload) live in `src/components/mentoo/mentor.tsx`. Why: onboarding must come before any mentor screen.
+- `/auth?tujuan=mentor` is the same sign-in page aimed at the mentor portal: sign-up asks for email and password only and returns to `/mentor`. Why: mentor details are collected by the application form, not at sign-up.
+- Mentor form, CV and Twin Vault rules live in `src/lib/mentor-profile.ts`; the CV is one PDF per mentor in the private `mentor-cv` bucket, and the bucket repeats the type and size limits. Why: the browser check alone can be bypassed.
+- `mentors.status` is not writable by the mentor (column-level grants). Why: verification is decided by Mentoo, not by the applicant.
+- Chatbot settings live in `mentor_chatbots` and its knowledge entries in `mentor_knowledge`, both owned by the mentor id; the entry cap is enforced by a database trigger. Why: the Twin Vault must persist per mentor.
+- Mentor Insight and Riwayat still show the sample figures from the supplied design. Why: chats are not recorded yet.
