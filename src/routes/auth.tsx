@@ -14,16 +14,23 @@ export const Route = createFileRoute("/auth")({
 
 type Mode = "masuk" | "daftar";
 
-function authMessage(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Email atau kata sandi salah.";
-  if (m.includes("email not confirmed"))
+function authMessage(error: { message: string; code?: string | undefined }): string {
+  const m = error.message.toLowerCase();
+  const code = error.code ?? "";
+  if (code === "invalid_credentials" || m.includes("invalid login credentials"))
+    return "Email atau kata sandi salah.";
+  if (code === "email_not_confirmed" || m.includes("email not confirmed"))
     return "Email belum dikonfirmasi. Buka tautan konfirmasi yang kami kirim ke emailmu.";
-  if (m.includes("already registered") || m.includes("already been registered"))
+  if (code === "user_already_exists" || m.includes("already registered") || m.includes("already been registered"))
     return "Email ini sudah terdaftar. Silakan masuk.";
-  if (m.includes("rate limit") || m.includes("security purposes"))
+  if (code === "email_address_invalid" || (m.includes("email address") && m.includes("invalid")))
+    return "Alamat email ini tidak diterima. Gunakan alamat email aktif milikmu.";
+  if (code === "over_email_send_rate_limit" || m.includes("email rate limit"))
+    return "Batas pengiriman email konfirmasi sedang tercapai, jadi pendaftaran belum bisa diproses. Coba lagi sekitar satu jam lagi.";
+  if (code === "over_request_rate_limit" || m.includes("rate limit") || m.includes("security purposes"))
     return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
-  if (m.includes("password")) return "Kata sandi tidak memenuhi syarat. Coba kata sandi lain.";
+  if (code === "weak_password" || m.includes("password"))
+    return "Kata sandi tidak memenuhi syarat. Coba kata sandi lain.";
   return "Terjadi kendala. Periksa koneksi lalu coba lagi.";
 }
 
@@ -64,7 +71,7 @@ function AuthPage() {
       setBusy(true);
       const { error } = await supabase.auth.signInWithPassword(parsed.data);
       setBusy(false);
-      if (error) return setErrors({ form: authMessage(error.message) });
+      if (error) return setErrors({ form: authMessage(error) });
       await navigate({ to: "/mentee", replace: true });
       return;
     }
@@ -82,7 +89,7 @@ function AuthPage() {
       },
     });
     setBusy(false);
-    if (error) return setErrors({ form: authMessage(error.message) });
+    if (error) return setErrors({ form: authMessage(error) });
     // An address that already has an account comes back without identities.
     if (data.user && data.user.identities?.length === 0) {
       return setErrors({ form: "Email ini sudah terdaftar. Silakan masuk." });
