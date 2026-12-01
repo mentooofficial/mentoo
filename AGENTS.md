@@ -33,6 +33,8 @@ use the editor.
 - The Mentoo look is the user's own CSS, ported verbatim into the end of `src/styles.css` (short class names such as `.card`, `.btn`, `.row`); pages use those classes inside a `.mentoo` wrapper instead of Tailwind utilities. Why: the user requires the screens to match their supplied HTML exactly.
 - Shared Mentoo pieces (icons, avatar, bottom tab bar) live in `src/components/mentoo/ui.tsx`. Why: one source for markup repeated on every screen.
 
-## Mentee data form
-- Every `/mentee/*` screen renders inside `src/routes/mentee.tsx`, which shows the data form until it is completed and then provides the answers through `useMenteeProfile()`. Why: one gate for all mentee screens.
-- Form rules, the interest list and the browser-storage helpers live in `src/lib/mentee-profile.ts`; answers are inserted into the insert-only `mentees` table and a copy is kept on the device. Why: there is no sign-in yet, so visitors cannot read rows back.
+## Accounts and mentee data
+- Sign-in and sign-up share `src/routes/auth.tsx`; every signed-in screen lives under `src/routes/_authenticated/`, whose `route.tsx` redirects to `/auth` without a session. Why: one gate, per the Supabase Auth route rules.
+- `_authenticated/route.tsx` also loads the user's `profiles` row and shows the completion form until it has a name and enough interests, then provides it through `useMenteeProfile()`. Why: accounts created without sign-up answers still end up with complete data.
+- The `profiles` row is created by the `on_auth_user_created` trigger from the sign-up metadata, not by the browser. Why: with email confirmation on there is no session right after sign-up.
+- Form rules and the interest list live in `src/lib/mentee-profile.ts`. Why: sign-up, completion and tests share one definition.

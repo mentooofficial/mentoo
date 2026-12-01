@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { Icon, Verified, pageHead } from "@/components/mentoo/ui";
 
-export const Route = createFileRoute("/mentee/chat")({
+export const Route = createFileRoute("/_authenticated/mentee/chat")({
   head: () => pageHead("Chat – Mentoo", "Mulai percakapan dengan Mentor-Twin kamu."),
   component: Chat,
 });

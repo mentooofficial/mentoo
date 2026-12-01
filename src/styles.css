@@ -226,3 +226,5 @@ input.in{width:100%;border:0;padding:0;background:0;outline:0}
 .chip{border:1px solid var(--l);background:#fff;color:var(--t);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer}.chip.on{background:var(--b);border-color:var(--b);color:#fff}
 .chip:focus-visible,.fi:focus-visible{box-shadow:0 0 0 3px var(--bl)}
 .er{color:#ef4444;font-size:12px;margin-top:6px}.btn:disabled{opacity:.6;cursor:default}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f1f3f5;border-radius:10px;padding:4px;margin-bottom:18px}
+.tabs button{border:0;background:0;border-radius:8px;padding:8px;font-weight:600;color:var(--m);cursor:pointer}.tabs button.on{background:#fff;color:var(--b);box-shadow:0 1px 3px rgba(0,0,0,.08)}

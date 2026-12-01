@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Avatar, Icon, MenteeShell, Verified, mentors, pageHead } from "@/components/mentoo/ui";
 
-export const Route = createFileRoute("/mentee/cari")({
+export const Route = createFileRoute("/_authenticated/mentee/cari")({
   head: () => pageHead("Cari Mentor – Mentoo", "Jelajahi dan pilih Mentor-Twin yang cocok untukmu."),
   component: CariMentor,
 });

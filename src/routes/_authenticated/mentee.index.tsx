@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMenteeProfile } from "@/components/mentoo/mentee-profile";
 import { Avatar, Icon, MenteeShell, Verified, mentors, pageHead } from "@/components/mentoo/ui";
 
-export const Route = createFileRoute("/mentee/")({
+export const Route = createFileRoute("/_authenticated/mentee/")({
   head: () =>
     pageHead("Beranda Mentee – Mentoo", "Temukan mentor terbaik untuk kariermu di Mentoo."),
   component: MenteeHome,

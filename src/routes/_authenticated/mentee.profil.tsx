@@ -1,16 +1,26 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { useMenteeProfile } from "@/components/mentoo/mentee-profile";
 import { Avatar, Icon, MenteeShell, pageHead } from "@/components/mentoo/ui";
-import { clearStoredProfile } from "@/lib/mentee-profile";
+import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/mentee/profil")({
+export const Route = createFileRoute("/_authenticated/mentee/profil")({
   head: () => pageHead("Profil – Mentoo", "Profil mentee kamu di Mentoo."),
   component: Profil,
 });
 
 function Profil() {
   const profile = useMenteeProfile();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: "/auth", replace: true });
+  }
   const rows = [
     ["user", "Nama sapaan:", profile.name.split(/\s+/)[0] ?? profile.name],
     ["chat", "Gaya penjelasan:", "-"],
@@ -39,14 +49,14 @@ function Profil() {
           </div>
         ))}
       </div>
-      <Link
+      <button
+        type="button"
         className="btn red"
         style={{ width: "100%", marginTop: 16, background: "#fcfcfd" }}
-        to="/"
-        onClick={clearStoredProfile}
+        onClick={signOut}
       >
         <Icon name="out" /> Keluar
-      </Link>
+      </button>
     </MenteeShell>
   );
 }

@@ -77,43 +77,45 @@ const allInterests: readonly string[] = interestGroups.flatMap((g) => g.items);
 
 export const MIN_INTERESTS = 2;
 
-export const menteeProfileSchema = z.object({
-  name: z
+const name = z.string().trim().min(1, "Nama wajib diisi").max(100, "Nama maksimal 100 karakter");
+const email = z
+  .string()
+  .trim()
+  .min(1, "Email wajib diisi")
+  .max(255, "Email maksimal 255 karakter")
+  .email("Format email tidak valid");
+const interests = z
+  .array(z.string().refine((v) => allInterests.includes(v), "Pilihan tidak dikenal"))
+  .min(MIN_INTERESTS, `Pilih minimal ${MIN_INTERESTS} minat bidang`);
+
+export const MIN_PASSWORD = 8;
+
+// What a mentee's saved data must contain before the mentee screens open.
+export const menteeProfileSchema = z.object({ name, email, interests });
+
+export const signUpSchema = z.object({
+  name,
+  email,
+  password: z
     .string()
-    .trim()
-    .min(1, "Nama wajib diisi")
-    .max(100, "Nama maksimal 100 karakter"),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email wajib diisi")
-    .max(255, "Email maksimal 255 karakter")
-    .email("Format email tidak valid"),
-  interests: z
-    .array(z.string().refine((v) => allInterests.includes(v), "Pilihan tidak dikenal"))
-    .min(MIN_INTERESTS, `Pilih minimal ${MIN_INTERESTS} minat bidang`),
+    .min(MIN_PASSWORD, `Kata sandi minimal ${MIN_PASSWORD} karakter`)
+    .max(72, "Kata sandi maksimal 72 karakter"),
+  interests,
+});
+
+export const signInSchema = z.object({
+  email,
+  password: z.string().min(1, "Kata sandi wajib diisi").max(72, "Kata sandi maksimal 72 karakter"),
 });
 
 export type MenteeProfile = z.infer<typeof menteeProfileSchema>;
 
-const STORAGE_KEY = "mentoo.mentee-profile";
-
-// This device remembers that the form was completed; the answers themselves are saved in the mentees table.
-export function readStoredProfile(): MenteeProfile | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = menteeProfileSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
+// First message per field, for showing under that field.
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    if (!out[key]) out[key] = issue.message;
   }
-}
-
-export function storeProfile(profile: MenteeProfile) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-}
-
-export function clearStoredProfile() {
-  window.localStorage.removeItem(STORAGE_KEY);
+  return out;
 }
