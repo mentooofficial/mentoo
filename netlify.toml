@@ -1,0 +1,24 @@
+# Mentoo — TanStack Start + Nitro on Netlify
+#
+# Nitro (via @lovable.dev/vite-tanstack-config) detects Netlify CI / NITRO_PRESET
+# and emits the SSR server under .netlify/v1/ plus deploy routing config.
+# That is what makes refresh on /mentee/chat, /auth, /mentor, … work (no 404).
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NITRO_PRESET = "netlify"
+
+[dev]
+  command = "npm run dev"
+  port = 8080
+  targetPort = 8080
+
+# Headers for static assets (optional hardening).
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

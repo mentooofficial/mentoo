@@ -12,9 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMenteeRouteImport } from './routes/_authenticated/mentee'
 import { Route as AuthenticatedMentorRouteImport } from './routes/_authenticated/mentor'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminMentorRouteImport } from './routes/_authenticated/admin.mentor'
 import { Route as AuthenticatedMenteeIndexRouteImport } from './routes/_authenticated/mentee.index'
+import { Route as AuthenticatedMenteeBeliCoinRouteImport } from './routes/_authenticated/mentee.beli-coin'
 import { Route as AuthenticatedMenteeCariRouteImport } from './routes/_authenticated/mentee.cari'
 import { Route as AuthenticatedMenteeChatRouteImport } from './routes/_authenticated/mentee.chat'
 import { Route as AuthenticatedMenteeProfilRouteImport } from './routes/_authenticated/mentee.profil'
@@ -38,6 +42,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMenteeRoute = AuthenticatedMenteeRouteImport.update({
   id: '/mentee',
   path: '/mentee',
@@ -48,10 +57,27 @@ const AuthenticatedMentorRoute = AuthenticatedMentorRouteImport.update({
   path: '/mentor',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminMentorRoute =
+  AuthenticatedAdminMentorRouteImport.update({
+    id: '/mentor',
+    path: '/mentor',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedMenteeIndexRoute =
   AuthenticatedMenteeIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => AuthenticatedMenteeRoute,
+  } as any)
+const AuthenticatedMenteeBeliCoinRoute =
+  AuthenticatedMenteeBeliCoinRouteImport.update({
+    id: '/beli-coin',
+    path: '/beli-coin',
     getParentRoute: () => AuthenticatedMenteeRoute,
   } as any)
 const AuthenticatedMenteeCariRoute = AuthenticatedMenteeCariRouteImport.update({
@@ -104,13 +130,17 @@ const AuthenticatedMentorRiwayatNamaRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/mentee': typeof AuthenticatedMenteeRouteWithChildren
   '/mentor': typeof AuthenticatedMentorRouteWithChildren
+  '/admin/mentor': typeof AuthenticatedAdminMentorRoute
+  '/mentee/beli-coin': typeof AuthenticatedMenteeBeliCoinRoute
   '/mentee/cari': typeof AuthenticatedMenteeCariRoute
   '/mentee/chat': typeof AuthenticatedMenteeChatRoute
   '/mentee/profil': typeof AuthenticatedMenteeProfilRoute
   '/mentor/profil': typeof AuthenticatedMentorProfilRoute
   '/mentor/vault': typeof AuthenticatedMentorVaultRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
   '/mentee/': typeof AuthenticatedMenteeIndexRoute
   '/mentor/': typeof AuthenticatedMentorIndexRoute
   '/mentor/riwayat/$nama': typeof AuthenticatedMentorRiwayatNamaRoute
@@ -119,11 +149,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/admin/mentor': typeof AuthenticatedAdminMentorRoute
+  '/mentee/beli-coin': typeof AuthenticatedMenteeBeliCoinRoute
   '/mentee/cari': typeof AuthenticatedMenteeCariRoute
   '/mentee/chat': typeof AuthenticatedMenteeChatRoute
   '/mentee/profil': typeof AuthenticatedMenteeProfilRoute
   '/mentor/profil': typeof AuthenticatedMentorProfilRoute
   '/mentor/vault': typeof AuthenticatedMentorVaultRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
   '/mentee': typeof AuthenticatedMenteeIndexRoute
   '/mentor': typeof AuthenticatedMentorIndexRoute
   '/mentor/riwayat/$nama': typeof AuthenticatedMentorRiwayatNamaRoute
@@ -134,13 +167,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/mentee': typeof AuthenticatedMenteeRouteWithChildren
   '/_authenticated/mentor': typeof AuthenticatedMentorRouteWithChildren
+  '/_authenticated/admin/mentor': typeof AuthenticatedAdminMentorRoute
+  '/_authenticated/mentee/beli-coin': typeof AuthenticatedMenteeBeliCoinRoute
   '/_authenticated/mentee/cari': typeof AuthenticatedMenteeCariRoute
   '/_authenticated/mentee/chat': typeof AuthenticatedMenteeChatRoute
   '/_authenticated/mentee/profil': typeof AuthenticatedMenteeProfilRoute
   '/_authenticated/mentor/profil': typeof AuthenticatedMentorProfilRoute
   '/_authenticated/mentor/vault': typeof AuthenticatedMentorVaultRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/mentee/': typeof AuthenticatedMenteeIndexRoute
   '/_authenticated/mentor/': typeof AuthenticatedMentorIndexRoute
   '/_authenticated/mentor/riwayat/$nama': typeof AuthenticatedMentorRiwayatNamaRoute
@@ -151,13 +188,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/admin'
     | '/mentee'
     | '/mentor'
+    | '/admin/mentor'
+    | '/mentee/beli-coin'
     | '/mentee/cari'
     | '/mentee/chat'
     | '/mentee/profil'
     | '/mentor/profil'
     | '/mentor/vault'
+    | '/admin/'
     | '/mentee/'
     | '/mentor/'
     | '/mentor/riwayat/$nama'
@@ -166,11 +207,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/admin/mentor'
+    | '/mentee/beli-coin'
     | '/mentee/cari'
     | '/mentee/chat'
     | '/mentee/profil'
     | '/mentor/profil'
     | '/mentor/vault'
+    | '/admin'
     | '/mentee'
     | '/mentor'
     | '/mentor/riwayat/$nama'
@@ -180,13 +224,17 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/admin'
     | '/_authenticated/mentee'
     | '/_authenticated/mentor'
+    | '/_authenticated/admin/mentor'
+    | '/_authenticated/mentee/beli-coin'
     | '/_authenticated/mentee/cari'
     | '/_authenticated/mentee/chat'
     | '/_authenticated/mentee/profil'
     | '/_authenticated/mentor/profil'
     | '/_authenticated/mentor/vault'
+    | '/_authenticated/admin/'
     | '/_authenticated/mentee/'
     | '/_authenticated/mentor/'
     | '/_authenticated/mentor/riwayat/$nama'
@@ -222,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mentee': {
       id: '/_authenticated/mentee'
       path: '/mentee'
@@ -236,11 +291,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMentorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/mentor': {
+      id: '/_authenticated/admin/mentor'
+      path: '/mentor'
+      fullPath: '/admin/mentor'
+      preLoaderRoute: typeof AuthenticatedAdminMentorRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/mentee/': {
       id: '/_authenticated/mentee/'
       path: '/'
       fullPath: '/mentee/'
       preLoaderRoute: typeof AuthenticatedMenteeIndexRouteImport
+      parentRoute: typeof AuthenticatedMenteeRoute
+    }
+    '/_authenticated/mentee/beli-coin': {
+      id: '/_authenticated/mentee/beli-coin'
+      path: '/beli-coin'
+      fullPath: '/mentee/beli-coin'
+      preLoaderRoute: typeof AuthenticatedMenteeBeliCoinRouteImport
       parentRoute: typeof AuthenticatedMenteeRoute
     }
     '/_authenticated/mentee/cari': {
@@ -302,7 +378,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminMentorRoute: typeof AuthenticatedAdminMentorRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminMentorRoute: AuthenticatedAdminMentorRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
 interface AuthenticatedMenteeRouteChildren {
+  AuthenticatedMenteeBeliCoinRoute: typeof AuthenticatedMenteeBeliCoinRoute
   AuthenticatedMenteeCariRoute: typeof AuthenticatedMenteeCariRoute
   AuthenticatedMenteeChatRoute: typeof AuthenticatedMenteeChatRoute
   AuthenticatedMenteeProfilRoute: typeof AuthenticatedMenteeProfilRoute
@@ -310,6 +400,7 @@ interface AuthenticatedMenteeRouteChildren {
 }
 
 const AuthenticatedMenteeRouteChildren: AuthenticatedMenteeRouteChildren = {
+  AuthenticatedMenteeBeliCoinRoute: AuthenticatedMenteeBeliCoinRoute,
   AuthenticatedMenteeCariRoute: AuthenticatedMenteeCariRoute,
   AuthenticatedMenteeChatRoute: AuthenticatedMenteeChatRoute,
   AuthenticatedMenteeProfilRoute: AuthenticatedMenteeProfilRoute,
@@ -339,11 +430,13 @@ const AuthenticatedMentorRouteWithChildren =
   AuthenticatedMentorRoute._addFileChildren(AuthenticatedMentorRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedMenteeRoute: typeof AuthenticatedMenteeRouteWithChildren
   AuthenticatedMentorRoute: typeof AuthenticatedMentorRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedMenteeRoute: AuthenticatedMenteeRouteWithChildren,
   AuthenticatedMentorRoute: AuthenticatedMentorRouteWithChildren,
 }

@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 
-import { MentorShell, sampleHistory } from "@/components/mentoo/mentor";
-import { Avatar, Icon, pageHead } from "@/components/mentoo/ui";
+import { MentorShell, useMentor } from "@/components/mentoo/mentor";
+import { Icon, LoadFailed, pageHead } from "@/components/mentoo/ui";
+import { supabase } from "@/integrations/supabase/browser-client";
+import { listMessages } from "@/lib/chat";
 
 export const Route = createFileRoute("/_authenticated/mentor/riwayat/$nama")({
   head: () => pageHead("Detail Percakapan – Mentoo", "Detail percakapan mentee dengan Mentor-Twin Anda."),
@@ -10,71 +12,99 @@ export const Route = createFileRoute("/_authenticated/mentor/riwayat/$nama")({
 });
 
 function RiwayatDetail() {
-  const { nama } = Route.useParams();
-  const [open, setOpen] = useState(false);
-  const entry = sampleHistory.find((r) => r[0].toLowerCase() === nama);
-  const back = (
-    <Link
-      className="av"
-      to="/mentor/riwayat"
-      aria-label="Kembali ke Riwayat Percakapan"
-      style={{ background: "#f1f3f5", color: "var(--t)", width: 38, height: 38 }}
-    >
-      <Icon name="l" />
-    </Link>
-  );
-  if (!entry) {
-    return (
-      <MentorShell on="/mentor">
-        <div className="row" style={{ marginBottom: 18 }}>
-          {back}
-          <b style={{ fontSize: 20 }}>Percakapan tidak ditemukan</b>
-        </div>
-      </MentorShell>
-    );
-  }
-  const [name, sesi, pesan] = entry;
+  const { nama: sessionId } = Route.useParams();
+  const mentor = useMentor();
+  const botId = mentor.bot?.id;
+
+  const session = useQuery({
+    queryKey: ["mentor", "chat-session", sessionId],
+    enabled: Boolean(botId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chat_sessions")
+        .select(
+          "id, title, last_message, message_count, updated_date, mentor_bot_id, mentee_users(full_name, email)",
+        )
+        .eq("id", sessionId)
+        .eq("mentor_bot_id", botId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const messages = useQuery({
+    queryKey: ["mentor", "chat-messages", sessionId],
+    enabled: Boolean(session.data),
+    queryFn: () => listMessages(sessionId),
+  });
+
+  const mentee = session.data?.mentee_users as
+    | { full_name: string; email: string }
+    | { full_name: string; email: string }[]
+    | null
+    | undefined;
+  const m = Array.isArray(mentee) ? mentee[0] : mentee;
+  const label = m?.full_name?.trim() || m?.email || "Percakapan";
+
   return (
     <MentorShell on="/mentor">
       <div className="row" style={{ marginBottom: 18 }}>
-        {back}
-        <Avatar text={name.charAt(0).toUpperCase()} />
-        <div>
-          <b style={{ fontSize: 20 }}>{name}</b>
-          <div className="m sm">
-            {sesi} sesi · {pesan} pesan
-          </div>
-        </div>
+        <Link
+          className="av"
+          to="/mentor/riwayat"
+          aria-label="Kembali ke Riwayat Percakapan"
+          style={{ background: "#f1f3f5", color: "var(--t)", width: 38, height: 38 }}
+        >
+          <Icon name="l" />
+        </Link>
+        <b style={{ fontSize: 20 }}>{session.isPending ? "Memuat…" : session.data ? label : "Percakapan tidak ditemukan"}</b>
       </div>
-      <div className="card" style={{ padding: "14px 16px" }}>
-        <a
-          className="row sp"
-          role="button"
-          tabIndex={0}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") setOpen(!open);
+
+      {session.isPending ? null : session.isError ? (
+        <LoadFailed onRetry={() => void session.refetch()} />
+      ) : !session.data ? (
+        <div
+          className="card m"
+          style={{
+            padding: 18,
+            textAlign: "center",
+            border: "1px solid var(--l)",
+            boxShadow: "none",
           }}
         >
-          <div>
-            <b>Gimana cara fokus belajar Startup, System Informas</b>
-            <div className="m sm">2 pesan</div>
-          </div>
-          <span className="m">
-            <Icon name={open ? "u" : "d"} />
-          </span>
-        </a>
-        {open && (
-          <div style={{ borderTop: "1px solid var(--l)", marginTop: 12, paddingTop: 6 }}>
-            <div className="msg me">Gimana cara fokus belajar Startup, System Informasi?</div>
-            <div className="msg">
-              Mulai dengan satu target kecil: validasi masalah dulu, lalu pelajari sistemnya sambil
-              membangun prototipe sederhana. Santai, step by step ya!
+          Belum ada detail percakapan untuk ditampilkan.
+        </div>
+      ) : messages.isPending ? null : messages.isError ? (
+        <LoadFailed onRetry={() => void messages.refetch()} />
+      ) : messages.data.length === 0 ? (
+        <div
+          className="card m"
+          style={{
+            padding: 18,
+            textAlign: "center",
+            border: "1px solid var(--l)",
+            boxShadow: "none",
+          }}
+        >
+          Belum ada pesan di sesi ini.
+        </div>
+      ) : (
+        <div className="card" style={{ padding: 18 }}>
+          {messages.data.map((msg) => (
+            <div
+              key={msg.id}
+              className={`msg${msg.role === "user" ? " me" : ""}`}
+              style={{ maxWidth: "92%" }}
+            >
+              <div className="m sm" style={{ marginBottom: 4, opacity: 0.8 }}>
+                {msg.role === "user" ? label : mentor.bot?.name || "Mentor AI"}
+              </div>
+              {msg.content}
             </div>
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </MentorShell>
   );
 }

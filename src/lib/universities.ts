@@ -1,0 +1,251 @@
+import { useQuery } from "@tanstack/react-query";
+
+// Daftar perguruan tinggi Indonesia untuk pilihan "Afiliasi Perguruan Tinggi".
+// Sumber terbuka: Hipolabs Universities API (https://github.com/Hipo/university-domains-list),
+// tanpa kunci API. Bila API tidak bisa dijangkau, daftar cadangan di bawah dipakai.
+const API_URL = "https://universities.hipolabs.com/search?country=Indonesia";
+const TIMEOUT_MS = 8000;
+
+export function normalizeUniversities(names: readonly unknown[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of names) {
+    if (typeof raw !== "string") continue;
+    const name = raw.replace(/\s+/g, " ").trim();
+    const key = name.toLowerCase();
+    if (!name || name.length > 150 || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out.sort((a, b) => a.localeCompare(b, "id"));
+}
+
+export async function fetchIndonesianUniversities(): Promise<string[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(API_URL, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json: unknown = await res.json();
+    if (!Array.isArray(json)) throw new Error("Format data tidak dikenal");
+    const names = normalizeUniversities(
+      json.map((row) => (row && typeof row === "object" ? (row as { name?: unknown }).name : null)),
+    );
+    if (names.length === 0) throw new Error("Daftar kosong");
+    // Gabungkan dengan cadangan agar nama yang belum ada di API tetap muncul.
+    return normalizeUniversities([...names, ...FALLBACK_UNIVERSITIES]);
+  } catch {
+    return normalizeUniversities(FALLBACK_UNIVERSITIES);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function useUniversities() {
+  return useQuery({
+    queryKey: ["universities", "indonesia"],
+    queryFn: fetchIndonesianUniversities,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+}
+
+// Salinan daftar dari API di atas (dipakai bila API sedang tidak tersedia).
+export const FALLBACK_UNIVERSITIES: readonly string[] = [
+  "Akademi Farmasi Mitra Sehat Mandiri Sidoarjo",
+  "Akademi Farmasi Yarsis Pekanbaru",
+  "Binus University",
+  "Bogor Agricultural University",
+  "Duta Bangsa University",
+  "Institut Sains & Teknologi Akprind",
+  "Institut Sains dan Teknologi Al Kamal",
+  "Institut Teknologi Adhi Tama Surabaya",
+  "Institut Teknologi Bandung",
+  "Institut Teknologi Sepuluh Nopember",
+  "Perbanas Institute",
+  "Politeknik Negeri Bandung",
+  "Politeknik Negeri Jakarta",
+  "Politeknik Negeri Lhokseumawe",
+  "Politeknik Negeri Malang",
+  "Politeknik Negeri Padang",
+  "Politeknik Negeri Pontianak",
+  "Politeknik Negeri Sambas",
+  "Politeknik Negeri Semarang",
+  "Politeknik Pos Indonesia",
+  "Prasetiya Mulya Business School",
+  "Sekolah Tinggi Akuntansi Negara (STAN)",
+  "STIE Perbanas",
+  "STIKES Bina Sehat PPNI Mojokerto",
+  "STIKES RS Anwar Medika",
+  "STMIK Adhi Guna",
+  "STMIK AMIKOM Yogyakarta",
+  "STMIK Sinar Nusantara",
+  "STMIK Widya Cipta Dharma",
+  "Swiss German University",
+  "Trisakti Institute of Tourism",
+  "UIN Datokarama Palu",
+  "Unitomo Surabaya",
+  "Universitas 17 Agustus 1945 Banyuwangi",
+  "Universitas 17 Agustus 1945 Cirebon",
+  "Universitas 17 Agustus 1945 Jakarta",
+  "Universitas 17 Agustus 1945 Samarinda",
+  "Universitas 17 Agustus 1945 Semarang",
+  "Universitas 17 Agustus 1945 Surabaya",
+  "Universitas Advent Indonesia",
+  "Universitas Ahmad Dahlan",
+  "Universitas Airlangga",
+  "Universitas Alkhairaat",
+  "Universitas Amir Hamzah",
+  "Universitas Andalas",
+  "Universitas Atma Jaya Yogyakarta",
+  "Universitas Bakrie",
+  "Universitas Bengkulu",
+  "Universitas Bhayangkara Jakarta Raya",
+  "Universitas Bhayangkara Surabaya",
+  "Universitas Bojonegoro",
+  "Universitas Brawijaya",
+  "Universitas Bunda Mulia Jakarta",
+  "Universitas Bung Hatta",
+  "Universitas Cenderawasih",
+  "Universitas Darma Agung",
+  "Universitas Darma Persada",
+  "Universitas Diponegoro",
+  "Universitas Dian Nuswantoro",
+  "Universitas Dr. R. Moestopo",
+  "Universitas Gadjah Mada",
+  "Universitas Gunadarma",
+  "Universitas Haluoleo",
+  "Universitas Hasanuddin",
+  "Universitas Ibn Chaldun Jakarta",
+  "Universitas Ibn Khaldun Bogor",
+  "Universitas Indonesia",
+  "Universitas Indonusa Esa Unggul",
+  "Universitas Islam Bandung",
+  "Universitas Islam Indonesia",
+  "Universitas Islam Jakarta",
+  "Universitas Islam Malang",
+  "Universitas Islam Nusantara",
+  "Universitas Islam Riau",
+  "Universitas Islam Sultan Agung",
+  "Universitas Islam Sumatera Utara",
+  "Universitas Islam Syekh-Yusuf",
+  "Universitas Jambi",
+  "Universitas Janabadra",
+  "Universitas Jayabaya",
+  "Universitas Jember",
+  "Universitas Jenderal Achmad Yani",
+  "Universitas Jenderal Soedirman",
+  "Universitas Katolik Indonesia Atma Jaya",
+  "Universitas Katolik Parahyangan",
+  "Universitas Katolik Soegijapranoto",
+  "Universitas Katolik Widya Karya",
+  "Universitas Katolik Widya Manadala",
+  "Universitas Kediri",
+  "Universitas Khairun",
+  "Universitas Klabat",
+  "Universitas Komputer Indonesia",
+  "Universitas Krisnadwipayana",
+  "Universitas Kristen Duta Wacana",
+  "Universitas Kristen Indonesia",
+  "Universitas Kristen Indonesia Tomohon",
+  "Universitas Kristen Krida Wacana",
+  "Universitas Kristen Maranatha",
+  "Universitas Kristen Petra",
+  "Universitas Kristen Satya Wacana",
+  "Universitas Lambung Mangkurat",
+  "Universitas Lampung",
+  "Universitas Lancang Kuning",
+  "Universitas Ma Chung",
+  "Universitas Maarif Hasyim Latif",
+  "Universitas Madura",
+  "Universitas Mahasaraswati Denpasar",
+  "Universitas Mahendradatta",
+  "Universitas Mataram",
+  "Universitas Merdeka Madiun",
+  "Universitas Merdeka Malang",
+  "Universitas Mercu Buana",
+  "Universitas Methodist Indonesia",
+  "Universitas Muhammadiyah Jakarta",
+  "Universitas Muhammadiyah Jember",
+  "Universitas Muhammadiyah Magelang",
+  "Universitas Muhammadiyah Makassar",
+  "Universitas Muhammadiyah Malang",
+  "Universitas Muhammadiyah Mataram",
+  "Universitas Muhammadiyah Palu",
+  "Universitas Muhammadiyah Sidoarjo",
+  "Universitas Muhammadiyah Sumatra Utara",
+  "Universitas Muhammadiyah Surakarta",
+  "Universitas Muhammadiyah Yogyakarta",
+  "Universitas Mulawarman",
+  "Universitas Muria Kudus",
+  "Universitas Muslim Indonesia",
+  "Universitas Narotama",
+  "Universitas Nasional Jakarta",
+  "Universitas Nasional Pasim",
+  "Universitas Negeri Gorontalo",
+  "Universitas Negeri Jakarta",
+  "Universitas Negeri Makassar",
+  "Universitas Negeri Malang",
+  "Universitas Negeri Manado",
+  "Universitas Negeri Medan",
+  "Universitas Negeri Padang",
+  "Universitas Negeri Semarang",
+  "Universitas Negeri Surabaya",
+  "Universitas Negeri Yogyakarta",
+  "Universitas Ngurah Rai",
+  "Universitas Nusa Cendana",
+  "Universitas Nusa Putra",
+  "Universitas Padjadjaran",
+  "Universitas Pakuan",
+  "Universitas Palangka Raya",
+  "Universitas Pancasakti Tegal",
+  "Universitas Pancasila",
+  "Universitas Pasundan",
+  "Universitas Pattimura",
+  "Universitas Pekalongan",
+  "Universitas Pelita Harapan",
+  "Universitas Pembangunan Nasional \"Veteran\" Jakarta",
+  "Universitas Pembangunan Nasional \"Veteran\" Jawa Timur",
+  "Universitas Pembangunan Nasional \"Veteran\" Yogyakarta",
+  "Universitas Pembangunan Panca Budi",
+  "Universitas Pendidikan Indonesia",
+  "Universitas Persada Indonesia Y.A.I",
+  "Universitas Pesantren Darul Ulum Jombang",
+  "Universitas PGRI Adi Buana Surabaya",
+  "Universitas Proklamasi 45",
+  "Universitas Putera Batam",
+  "Universitas Riau",
+  "Universitas Sam Ratulangi",
+  "Universitas Sanata Dharma",
+  "Universitas Sarjanawiyata Tamansiswa",
+  "Universitas Sebelas Maret",
+  "Universitas Semarang",
+  "Universitas Simalungun",
+  "Universitas Sintuwu Maroso",
+  "Universitas Siliwangi",
+  "Universitas Slamet Riyadi Surakarta",
+  "Universitas Sriwijaya",
+  "Universitas Sultan Ageng Tirtayasa",
+  "Universitas Sumatera Utara",
+  "Universitas Surabaya",
+  "Universitas Swadaya Gunung Djati",
+  "Universitas Syiah Kuala",
+  "Universitas Tadulako",
+  "Universitas Tanjungpura",
+  "Universitas Tarumanagara",
+  "Universitas Telkom",
+  "Universitas Terbuka Indonesia",
+  "Universitas Tidar Magelang",
+  "Universitas Trilogi",
+  "Universitas Trisakti",
+  "Universitas Trunojoyo Madura",
+  "Universitas Tunas Pembangunan",
+  "Universitas Udayana",
+  "Universitas Widya Gama Malang",
+  "Universitas Widyatama",
+  "Universitas Wijaya Kusuma Purwokerto",
+  "Universitas Wijaya Kusuma Surabaya",
+  "Universitas Wisnuwardhana",
+  "Universitas Yarsi",
+];

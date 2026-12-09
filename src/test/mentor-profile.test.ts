@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { CV_MAX_BYTES, cvError, mentorFormSchema } from "@/lib/mentor-profile";
 
 const form = {
-  name: "Dr. Sari Wulandari",
+  full_name: "Dr. Sari Wulandari",
   email: "sari@example.ac.id",
   phone: "0812-3456-789",
-  university: "Institut Teknologi Sepuluh Nopember",
+  institution: "Institut Teknologi Sepuluh Nopember",
 };
 const pdf = { name: "cv.pdf", type: "application/pdf", size: 1024 };
 
@@ -16,8 +16,8 @@ describe("mentor application form", () => {
     expect(parsed.success && parsed.data.phone).toBe("08123456789");
   });
 
-  it("requires name, email, phone and university", () => {
-    for (const key of ["name", "email", "phone", "university"] as const) {
+  it("requires full_name, email, phone and institution", () => {
+    for (const key of ["full_name", "email", "phone", "institution"] as const) {
       expect(mentorFormSchema.safeParse({ ...form, [key]: " " }).success).toBe(false);
     }
   });

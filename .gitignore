@@ -20,6 +20,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Netlify build output (functions emitted by Nitro)
+.netlify/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

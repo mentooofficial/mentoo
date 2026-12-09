@@ -5,15 +5,19 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   MentorFieldInputs,
   MentorShell,
+  cvLabel,
   mentorQueryKey,
   uploadCv,
   useMentor,
   type MentorFields,
 } from "@/components/mentoo/mentor";
-import { Avatar, Icon, Verified, pageHead, type IconName } from "@/components/mentoo/ui";
-import { supabase } from "@/integrations/supabase/client";
+import { PasswordChangeCard } from "@/components/mentoo/password-change";
+import { Avatar, Icon, Verified, mentorDisplayName, pageHead, type IconName } from "@/components/mentoo/ui";
+import { supabase } from "@/integrations/supabase/browser-client";
 import { fieldErrors } from "@/lib/mentee-profile";
-import { CV_BUCKET, cvError, mentorFormSchema } from "@/lib/mentor-profile";
+import { removeAllKnowledgeFiles } from "@/lib/knowledge-storage";
+import { removeOldPhotos, replaceMentorPhoto } from "@/lib/mentor-photo";
+import { CV_BUCKET, cvError, cvPath, mentorFormSchema, photoError } from "@/lib/mentor-profile";
 
 export const Route = createFileRoute("/_authenticated/mentor/profil")({
   head: () => pageHead("Profil Mentor – Mentoo", "Lihat, edit, dan kelola data profil mentor Anda."),
@@ -22,27 +26,33 @@ export const Route = createFileRoute("/_authenticated/mentor/profil")({
 
 const statusLabel: Record<string, string> = {
   pending: "Menunggu Verifikasi",
-  verified: "Terverifikasi",
+  active: "Terverifikasi",
+  inactive: "Nonaktif",
   rejected: "Belum Disetujui",
 };
-// No chats or ratings are recorded yet, so a new mentor starts from zero.
-const stats: [IconName, string, string, string][] = [
-  ["star", "0.0", "Rating", "#f97316"],
-  ["users", "0", "Mentee", "#0b6fe8"],
-  ["chat", "0", "Chat", "#16a34a"],
-];
 
 function Profil() {
   const mentor = useMentor();
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: mentorQueryKey(mentor.id) });
   const fileInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
-  const [values, setValues] = useState<MentorFields>(mentor);
+  const [values, setValues] = useState<MentorFields>({
+    full_name: mentor.full_name,
+    email: mentor.email,
+    phone: mentor.phone,
+    institution: mentor.bot?.institution ?? "",
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const verified = mentor.status === "verified";
+  const verified = mentor.status === "active" || mentor.bot?.verified === true;
+  const stats: [IconName, string, string, string][] = [
+    ["star", String(mentor.bot?.rating ?? 0), "Rating", "#f97316"],
+    ["users", String(mentor.bot?.total_mentees ?? 0), "Mentee", "#0b6fe8"],
+    ["chat", String(mentor.bot?.total_chats ?? 0), "Chat", "#16a34a"],
+  ];
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -50,9 +60,46 @@ function Profil() {
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
     setBusy(true);
-    const { error } = await supabase.from("mentors").update(parsed.data).eq("id", mentor.id);
+    const { error: userError } = await supabase
+      .from("mentor_users")
+      .update({
+        full_name: parsed.data.full_name,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+      })
+      .eq("id", mentor.id);
+    if (userError) {
+      setBusy(false);
+      return setErrors({ form: "Perubahan belum tersimpan. Periksa koneksi lalu coba lagi." });
+    }
+    if (mentor.bot) {
+      const { error: botError } = await supabase
+        .from("mentor_bots")
+        .update({
+          name: parsed.data.full_name,
+          institution: parsed.data.institution,
+        })
+        .eq("id", mentor.bot.id);
+      if (botError) {
+        setBusy(false);
+        return setErrors({ form: "Profil tersimpan, tetapi data Mentor AI belum diperbarui." });
+      }
+    } else {
+      const { error: botError } = await supabase.from("mentor_bots").insert({
+        mentor_user_id: mentor.id,
+        name: parsed.data.full_name,
+        institution: parsed.data.institution,
+        specialist: mentor.specialist,
+        prompt: "",
+        personality: "",
+        is_active: false,
+      });
+      if (botError) {
+        setBusy(false);
+        return setErrors({ form: "Profil tersimpan, tetapi Mentor AI belum dibuat." });
+      }
+    }
     setBusy(false);
-    if (error) return setErrors({ form: "Perubahan belum tersimpan. Periksa koneksi lalu coba lagi." });
     setEditing(false);
     setNotice("Profil diperbarui.");
     await refresh();
@@ -68,32 +115,52 @@ function Profil() {
     const upload = await uploadCv(mentor.id, file);
     const saved = upload.error
       ? upload
-      : await supabase.from("mentors").update({ cv_file_name: file.name.slice(-255) }).eq("id", mentor.id);
+      : await supabase.from("mentor_users").update({ cv_url: cvPath(mentor.id) }).eq("id", mentor.id);
     setBusy(false);
     if (saved.error) return setErrors({ cv: "CV belum terunggah. Periksa koneksi lalu coba lagi." });
     setNotice("CV diperbarui.");
     await refresh();
   }
 
+  async function replacePhoto(file: File | undefined) {
+    if (!file) return;
+    setNotice("");
+    if (!mentor.bot) return setErrors({ photo: "Simpan profil dulu agar Mentor AI terbentuk, lalu unggah foto." });
+    const problem = photoError(file);
+    if (problem) return setErrors({ photo: problem });
+    setErrors({});
+    setBusy(true);
+    try {
+      await replaceMentorPhoto(mentor.id, mentor.bot.id, file);
+      setNotice("Foto profil diperbarui.");
+      await refresh();
+    } catch {
+      setErrors({ photo: "Foto belum terunggah. Periksa koneksi lalu coba lagi." });
+    }
+    setBusy(false);
+  }
+
   async function remove() {
     if (!window.confirm("Hapus profil mentor beserta data chatbot Anda? Tindakan ini tidak bisa dibatalkan.")) return;
     setBusy(true);
-    const { error } = await supabase.from("mentors").delete().eq("id", mentor.id);
+    const { error } = await supabase.from("mentor_users").delete().eq("id", mentor.id);
     if (error) {
       setBusy(false);
       return setErrors({ form: "Profil belum terhapus. Periksa koneksi lalu coba lagi." });
     }
-    await supabase.storage.from(CV_BUCKET).remove([mentor.cv_path]);
-    queryClient.removeQueries({ queryKey: ["mentor-chatbot", mentor.id] });
-    queryClient.removeQueries({ queryKey: ["mentor-knowledge", mentor.id] });
+    if (mentor.cv_url) await supabase.storage.from(CV_BUCKET).remove([mentor.cv_url]);
+    await removeOldPhotos(mentor.id).catch(() => undefined);
+    await removeAllKnowledgeFiles(mentor.id).catch(() => undefined);
+    queryClient.removeQueries({ queryKey: ["mentor-bot", mentor.id] });
+    queryClient.removeQueries({ queryKey: ["knowledge", mentor.id] });
     await refresh();
   }
 
   const rows: [IconName, string, string][] = [
-    ["user", "Nama Lengkap", mentor.name],
+    ["user", "Nama Lengkap", mentor.full_name],
     ["mail", "Email", mentor.email],
     ["ph", "Telepon", mentor.phone],
-    ["file", "Curriculum Vitae", mentor.cv_file_name],
+    ["file", "Curriculum Vitae", cvLabel(mentor.cv_url)],
     ["ck2", "Status Verifikasi", statusLabel[mentor.status] ?? mentor.status],
   ];
 
@@ -114,18 +181,55 @@ function Profil() {
         }}
       >
         <Avatar
-          text={mentor.name.charAt(0).toUpperCase()}
-          style={{ width: 90, height: 90, margin: "0 auto 12px", border: "3px solid #cfe0f8", fontSize: 32 }}
+          src={mentor.bot?.photo_url}
+          text={mentorDisplayName(mentor.full_name).charAt(0).toUpperCase()}
+          style={{ width: 90, height: 90, margin: "0 auto 8px", border: "3px solid #cfe0f8", fontSize: 32 }}
         />
+        <button
+          className="btn out sm"
+          type="button"
+          disabled={busy}
+          style={{ marginBottom: 12 }}
+          onClick={() => photoInput.current?.click()}
+        >
+          <Icon name="up" /> {mentor.bot?.photo_url ? "Ganti Foto" : "Tambah Foto"}
+        </button>
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Foto profil (JPG, PNG, atau WebP, maksimal 2 MB)"
+          hidden
+          onChange={(e) => {
+            void replacePhoto(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        {errors["photo"] && (
+          <div className="er" role="alert" style={{ marginBottom: 10 }}>
+            {errors["photo"]}
+          </div>
+        )}
         <div className="row" style={{ justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
-          <b style={{ fontSize: 20 }}>{mentor.name}</b>
+          <b style={{ fontSize: 20 }}>{mentorDisplayName(mentor.full_name)}</b>
           {verified && <Verified />}
-          <span className={`tag ${verified ? "g" : "w"}`}>{verified ? "Aktif" : statusLabel[mentor.status]}</span>
+          <span className={`tag ${verified ? "g" : "w"}`}>
+            {verified ? "Aktif" : statusLabel[mentor.status] ?? mentor.status}
+          </span>
         </div>
         <div className="m" style={{ marginTop: 12 }}>
-          <Icon name="bld" /> {mentor.university}
+          <Icon name="bld" /> {mentor.bot?.institution || "—"}
         </div>
-        <div className="g3" style={{ borderTop: "1px solid var(--l)", marginTop: 18, paddingTop: 16, gap: 0, gridTemplateColumns: "repeat(3,1fr)" }}>
+        <div
+          className="g3"
+          style={{
+            borderTop: "1px solid var(--l)",
+            marginTop: 18,
+            paddingTop: 16,
+            gap: 0,
+            gridTemplateColumns: "repeat(3,1fr)",
+          }}
+        >
           {stats.map(([icon, value, label, color]) => (
             <div style={{ color }} key={label}>
               <Icon name={icon} />
@@ -175,7 +279,12 @@ function Profil() {
                   <b style={{ overflowWrap: "anywhere" }}>{value}</b>
                 </div>
                 {icon === "file" && (
-                  <button className="btn out sm" type="button" disabled={busy} onClick={() => fileInput.current?.click()}>
+                  <button
+                    className="btn out sm"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => fileInput.current?.click()}
+                  >
                     <Icon name="up" /> Ganti CV
                   </button>
                 )}
@@ -208,13 +317,19 @@ function Profil() {
               </div>
             )}
           </div>
+          <PasswordChangeCard mentorId={mentor.id} />
           <div className="row">
             <button
               className="btn"
               type="button"
               style={{ flex: 1 }}
               onClick={() => {
-                setValues(mentor);
+                setValues({
+                  full_name: mentor.full_name,
+                  email: mentor.email,
+                  phone: mentor.phone,
+                  institution: mentor.bot?.institution ?? "",
+                });
                 setNotice("");
                 setErrors({});
                 setEditing(true);

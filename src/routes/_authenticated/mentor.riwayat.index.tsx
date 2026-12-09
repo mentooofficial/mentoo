@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { MentorShell, sampleHistory } from "@/components/mentoo/mentor";
-import { Avatar, Icon, pageHead } from "@/components/mentoo/ui";
+import { MentorShell, useMentor } from "@/components/mentoo/mentor";
+import { Avatar, Icon, LoadFailed, pageHead } from "@/components/mentoo/ui";
+import { listMentorSessions } from "@/lib/chat";
 
 export const Route = createFileRoute("/_authenticated/mentor/riwayat/")({
   head: () => pageHead("Riwayat Percakapan – Mentoo", "Riwayat percakapan mentee dengan Mentor-Twin Anda."),
@@ -9,6 +11,14 @@ export const Route = createFileRoute("/_authenticated/mentor/riwayat/")({
 });
 
 function Riwayat() {
+  const mentor = useMentor();
+  const botId = mentor.bot?.id;
+  const sessions = useQuery({
+    queryKey: ["mentor", "chat-sessions", botId],
+    enabled: Boolean(botId),
+    queryFn: () => listMentorSessions(botId!),
+  });
+
   return (
     <MentorShell on="/mentor">
       <div className="row" style={{ marginBottom: 18 }}>
@@ -24,26 +34,63 @@ function Riwayat() {
           Riwayat Percakapan
         </h3>
       </div>
-      {sampleHistory.map(([name, sesi, pesan]) => (
-        <Link
-          className="card row"
-          style={{ padding: "14px 16px", marginBottom: 14 }}
-          key={name}
-          to="/mentor/riwayat/$nama"
-          params={{ nama: name.toLowerCase() }}
+      {!botId ? (
+        <div
+          className="card m"
+          style={{
+            padding: 18,
+            textAlign: "center",
+            border: "1px solid var(--l)",
+            boxShadow: "none",
+          }}
         >
-          <Avatar text={name.charAt(0).toUpperCase()} />
-          <div style={{ flex: 1 }}>
-            <b>{name}</b>
-            <div className="m sm">
-              {sesi} sesi · {pesan} pesan
-            </div>
-          </div>
-          <span className="m">
-            <Icon name="r" />
-          </span>
-        </Link>
-      ))}
+          Buat Mentor AI di Twin Vault terlebih dahulu.
+        </div>
+      ) : sessions.isPending ? null : sessions.isError ? (
+        <LoadFailed onRetry={() => void sessions.refetch()} />
+      ) : sessions.data.length === 0 ? (
+        <div
+          className="card m"
+          style={{
+            padding: 18,
+            textAlign: "center",
+            border: "1px solid var(--l)",
+            boxShadow: "none",
+          }}
+        >
+          Belum ada riwayat percakapan.
+        </div>
+      ) : (
+        sessions.data.map((s) => {
+          const mentee = s.mentee_users as
+            | { full_name: string; email: string }
+            | { full_name: string; email: string }[]
+            | null;
+          const m = Array.isArray(mentee) ? mentee[0] : mentee;
+          const label = m?.full_name?.trim() || m?.email || "Mentee";
+          return (
+            <Link
+              key={s.id}
+              className="card item"
+              to="/mentor/riwayat/$nama"
+              params={{ nama: s.id }}
+              style={{ display: "block", textDecoration: "none", color: "inherit" }}
+            >
+              <div className="row">
+                <Avatar text={label.charAt(0).toUpperCase()} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <b style={{ fontSize: 15 }}>{label}</b>
+                  <div className="m sm" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {s.last_message || s.title || "Belum ada pesan"}
+                  </div>
+                </div>
+                <div className="m sm">{s.message_count} pesan</div>
+                <Icon name="r" />
+              </div>
+            </Link>
+          );
+        })
+      )}
     </MentorShell>
   );
 }

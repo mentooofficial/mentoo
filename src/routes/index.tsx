@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Avatar, Icon, Verified, pageHead, type IconName } from "@/components/mentoo/ui";
+import { Avatar, Icon, MentooLogo, Verified, pageHead, type IconName } from "@/components/mentoo/ui";
+import { COIN_PACKAGES, SIGNUP_BONUS_COINS, formatIdr } from "@/lib/coins";
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -44,38 +45,6 @@ const twins = [
   ["D", "Dr. Sari-Twin", "Karier Profesional", "#f97316"],
   ["R", "Rizky-Twin", "Startup & Produk", "#16a34a"],
 ] as const;
-const prices = [
-  {
-    name: "Gratis",
-    price: "Rp0",
-    note: "Cocok untuk coba-coba",
-    items: ["3 chat per hari", "Akses 2 Mentor-Twin", "Progress tracking dasar"],
-    cta: "Mulai Gratis",
-    pop: false,
-  },
-  {
-    name: "180 Coin",
-    price: "Rp20.000",
-    note: "Untuk pengguna aktif",
-    items: ["~180 chat percakapan", "Akses semua Mentor-Twin", "Progress tracking lengkap", "Prioritas respons"],
-    cta: "Beli 180 Coin",
-    pop: true,
-  },
-  {
-    name: "500 Coin",
-    price: "Rp50.000",
-    note: "Yang serius belajar",
-    items: [
-      "~500 chat percakapan",
-      "Akses semua Mentor-Twin",
-      "Progress tracking lengkap",
-      "Prioritas respons",
-      "Konsultasi mendalam",
-    ],
-    cta: "Beli 500 Coin",
-    pop: false,
-  },
-];
 const ctaPoints: [IconName, string][] = [
   ["spk", "AI dan asisten"],
   ["users", "Jangkauan masif"],
@@ -84,11 +53,7 @@ const ctaPoints: [IconName, string][] = [
 ];
 
 function Logo() {
-  return (
-    <div className="logo" style={{ color: "var(--t)" }}>
-      <i>👥</i>Mentoo
-    </div>
-  );
+  return <MentooLogo size={32} className="logo" />;
 }
 
 function Landing() {
@@ -99,11 +64,14 @@ function Landing() {
           <div className="nav">
             <Logo />
             <div className="row">
+              <Link className="btn out sm" style={{ background: "none", border: 0 }} to="/admin">
+                Admin
+              </Link>
               <Link className="btn out sm" style={{ background: "none", border: 0 }} to="/mentor">
                 Ajukan Profil Mentor
               </Link>
-              <Link className="btn sm" to="/mentee">
-                Coba Gratis <Icon name="ar" />
+              <Link className="btn sm" to="/auth" search={{ mode: "masuk" }}>
+                Masuk <Icon name="ar" />
               </Link>
             </div>
           </div>
@@ -293,7 +261,7 @@ function Landing() {
                 <span className="sm">
                   Saldo coin
                   <br />
-                  <b style={{ fontSize: 16 }}>180 coin</b>
+                  <b style={{ fontSize: 16 }}>{SIGNUP_BONUS_COINS} coin</b>
                 </span>
                 <Icon name="tr" />
               </div>
@@ -352,12 +320,16 @@ function Landing() {
       <div className="sec">
         <div className="wrap">
           <h2>Mulai dengan mudah</h2>
-          <p className="sub">Gunakan coin untuk membuka Mentor-Twin dan chat sesuai kebutuhanmu.</p>
-          <div className="g3" style={{ maxWidth: 700, margin: "auto", alignItems: "center" }}>
-            {prices.map((p) => (
-              <div className={`card price ${p.pop ? "pop" : ""}`} key={p.name}>
-                <div className="sm m">{p.name}</div>
-                <h3>{p.price}</h3>
+          <p className="sub">
+            Daftar gratis dapat {SIGNUP_BONUS_COINS} coin. Tambah lagi dengan membeli paket — hanya untuk akun
+            yang sudah masuk.
+          </p>
+          <div className="g3" style={{ maxWidth: 760, margin: "auto", alignItems: "stretch" }}>
+            {COIN_PACKAGES.map((p) => (
+              <div className={`card price ${p.pop ? "pop" : ""}`} key={p.id}>
+                {p.pop ? <div className="price-badge">Paling dipilih</div> : null}
+                <div className="coin-amt">{p.coins}</div>
+                <div className="coin-lbl">coin</div>
                 <div className="m" style={{ fontSize: 11, marginBottom: 10 }}>
                   {p.note}
                 </div>
@@ -370,11 +342,12 @@ function Landing() {
                   ))}
                 </ul>
                 <Link
-                  className={`btn ${p.pop ? "" : "out"}`}
+                  className="btn"
                   style={{ width: "100%", marginTop: 12 }}
-                  to="/mentee"
+                  to="/mentee/beli-coin"
+                  search={{ paket: p.id }}
                 >
-                  {p.cta}
+                  {formatIdr(p.priceIdr)}
                 </Link>
               </div>
             ))}

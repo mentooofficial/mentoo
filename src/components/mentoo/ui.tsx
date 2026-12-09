@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 // Icon paths copied from the supplied Mentoo HTML.
 const P = {
@@ -39,10 +39,39 @@ const P = {
   mail: "M4 4h16v16H4zM22 6l-10 7L2 6",
   ph: "M22 17v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2 4.2 2 2 0 0 1 4 2h3l2 5-2.5 1.5a16 16 0 0 0 7 7L15 13l5 2z",
   up: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
+  grid: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
+  bot: "M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM12 8V4M9 14h.01M15 14h.01",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  eyeoff:
+    "M9.9 4.2A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.5C3.9 8.5 2 12 2 12s3.5 8 10 8a9.4 9.4 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20",
   ck2: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8 12l3 3 5-6",
 } as const;
 
 export type IconName = keyof typeof P;
+
+/** Mentoo mark from public/mentoo-logo.png (same asset as the favicon). */
+export function MentooLogo({
+  size = 30,
+  withWordmark = true,
+  className,
+}: {
+  size?: number;
+  withWordmark?: boolean;
+  className?: string;
+}) {
+  return (
+    <span className={className ?? "logo"} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <img
+        src="/mentoo-logo.png"
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size, borderRadius: 8, objectFit: "cover", flex: "none", display: "block" }}
+      />
+      {withWordmark ? <b style={{ fontWeight: 800, lineHeight: 1 }}>Mentoo</b> : null}
+    </span>
+  );
+}
 
 export function Icon({ name, size }: { name: IconName; size?: number }) {
   return (
@@ -66,46 +95,52 @@ export function Verified() {
   );
 }
 
+// Nama bot untuk ditampilkan: bila data lama menyimpan email, pakai bagian namanya.
+export function mentorDisplayName(name: string): string {
+  const t = name.trim();
+  if (/^[^@\s]+@[^@\s]+$/.test(t)) {
+    const local = t.split("@")[0]?.trim();
+    if (local) return local;
+  }
+  return t || "Mentor";
+}
+
 export function Avatar({
   text = "",
   variant = "",
   style,
+  src,
 }: {
   text?: string;
   variant?: string;
   style?: CSSProperties;
+  /** Profile photo URL; falls back to the initial when missing or broken. */
+  src?: string | null | undefined;
 }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const photo = src && src !== broken ? src : null;
   return (
-    <div className={`av ${variant}`} {...(style ? { style } : {})}>
-      {text}
+    <div
+      className={`av ${variant}`}
+      style={photo ? { overflow: "hidden", ...style } : style}
+    >
+      {photo ? (
+        <img
+          src={photo}
+          alt=""
+          onError={() => setBroken(photo)}
+          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        />
+      ) : (
+        text
+      )}
     </div>
   );
 }
 
-export const mentors = [
-  { n: "Anisah", s: "System Informasi", u: "ITS", m: 1, text: "A", variant: "" },
-  {
-    n: "Ir, Achmad ...",
-    s: "Startup, Teknologi Informasi, System Informasi",
-    u: "ITS",
-    m: 28,
-    text: "",
-    variant: "p1",
-  },
-  {
-    n: "Ikky",
-    s: "Startup, System Informasi, Kecerdasan Artifisial/AI",
-    u: "Universitas Surabaya",
-    m: 9,
-    text: "",
-    variant: "p2",
-  },
-];
-
 const tabs = [
   { to: "/mentee", icon: "home", label: "Home" },
   { to: "/mentee/cari", icon: "search", label: "Mentor" },
-  { to: "/mentee/chat", icon: "chat", label: "Chat" },
   { to: "/mentee/profil", icon: "user", label: "Profil" },
 ] as const;
 

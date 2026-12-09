@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type FormEvent } from "react";
 
-import { supabase } from "@/integrations/supabase/client";
+import { MentooLogo } from "@/components/mentoo/ui";
+import { supabase } from "@/integrations/supabase/browser-client";
 import {
   MIN_INTERESTS,
   fieldErrors,
@@ -65,7 +66,7 @@ export function InterestPicker({
 export function Brand() {
   return (
     <div className="brand">
-      <b>Mentoo</b>
+      <MentooLogo size={36} />
       <span className="m sm">Connect · Grow · Succeed</span>
     </div>
   );
@@ -76,15 +77,17 @@ export function CompleteProfileForm({
   userId,
   email,
   initialName,
+  initialInterests,
   onDone,
 }: {
   userId: string;
   email: string;
   initialName: string;
+  initialInterests?: string[];
   onDone: () => void;
 }) {
   const [name, setName] = useState(initialName);
-  const [interests, setInterests] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>(initialInterests ?? []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -97,10 +100,28 @@ export function CompleteProfileForm({
     }
     setErrors({});
     setSaving(true);
-    const { error } = await supabase.from("profiles").upsert({ id: userId, ...parsed.data });
+    const { error } = await supabase.from("mentee_users").upsert(
+      {
+        id: userId,
+        full_name: parsed.data.name,
+        email: parsed.data.email,
+        interest_field: parsed.data.interests,
+      },
+      { onConflict: "id" },
+    );
+    if (!error) {
+      // Keep Auth metadata aligned so reloads / email-confirm recover the same answers.
+      await supabase.auth.updateUser({
+        data: { name: parsed.data.name, interests: parsed.data.interests },
+      });
+    }
     setSaving(false);
     if (error) {
-      setErrors({ form: "Data belum tersimpan. Periksa koneksi lalu coba lagi." });
+      setErrors({
+        form: error.message
+          ? `Data belum tersimpan: ${error.message}`
+          : "Data belum tersimpan. Periksa koneksi lalu coba lagi.",
+      });
       return;
     }
     onDone();

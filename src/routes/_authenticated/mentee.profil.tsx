@@ -1,9 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { useMenteeProfile } from "@/components/mentoo/mentee-profile";
+import { PortalExit } from "@/components/mentoo/portal-exit";
 import { Avatar, Icon, MenteeShell, pageHead } from "@/components/mentoo/ui";
-import { supabase } from "@/integrations/supabase/client";
+import { WalletCard } from "@/components/mentoo/wallet";
 
 export const Route = createFileRoute("/_authenticated/mentee/profil")({
   head: () => pageHead("Profil – Mentoo", "Profil mentee kamu di Mentoo."),
@@ -11,16 +11,8 @@ export const Route = createFileRoute("/_authenticated/mentee/profil")({
 });
 
 function Profil() {
+  const { user } = Route.useRouteContext();
   const profile = useMenteeProfile();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  async function signOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    await navigate({ to: "/auth", replace: true });
-  }
   const rows = [
     ["user", "Nama sapaan:", profile.name.split(/\s+/)[0] ?? profile.name],
     ["chat", "Gaya penjelasan:", "-"],
@@ -31,6 +23,7 @@ function Profil() {
       <h3 className="pt" style={{ fontSize: 24, marginBottom: 16 }}>
         Profil
       </h3>
+      <WalletCard userId={user.id} />
       <div className="card" style={{ padding: 24 }}>
         <div className="row" style={{ gap: 16 }}>
           <Avatar text={profile.name.charAt(0).toUpperCase()} style={{ width: 64, height: 64, fontSize: 24 }} />
@@ -49,14 +42,7 @@ function Profil() {
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        className="btn red"
-        style={{ width: "100%", marginTop: 16, background: "#fcfcfd" }}
-        onClick={signOut}
-      >
-        <Icon name="out" /> Keluar
-      </button>
+      <PortalExit layout="block" />
     </MenteeShell>
   );
 }

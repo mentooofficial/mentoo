@@ -2,11 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
+import { Knowledge, type KnowledgeRow } from "@/components/mentoo/knowledge";
 import { MentorShell, useMentor } from "@/components/mentoo/mentor";
-import { Icon, pageHead } from "@/components/mentoo/ui";
-import { supabase } from "@/integrations/supabase/client";
+import { Icon, mentorDisplayName, pageHead } from "@/components/mentoo/ui";
+import { supabase } from "@/integrations/supabase/browser-client";
 import { fieldErrors } from "@/lib/mentee-profile";
-import { KNOWLEDGE_LIMIT, chatbotSchema, knowledgeSchema } from "@/lib/mentor-profile";
+import { chatbotSchema } from "@/lib/mentor-profile";
 
 export const Route = createFileRoute("/_authenticated/mentor/vault")({
   head: () =>
@@ -17,27 +18,30 @@ export const Route = createFileRoute("/_authenticated/mentor/vault")({
 function Vault() {
   const mentor = useMentor();
   const bot = useQuery({
-    queryKey: ["mentor-chatbot", mentor.id],
+    queryKey: ["mentor-bot", mentor.id],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("mentor_chatbots")
-        .select("prompt, personality")
-        .eq("mentor_id", mentor.id)
+        .from("mentor_bots")
+        .select("id, prompt, personality, name")
+        .eq("mentor_user_id", mentor.id)
         .maybeSingle();
       if (error) throw error;
-      return data ?? { prompt: "", personality: "" };
+      return data;
     },
   });
   const knowledge = useQuery({
-    queryKey: ["mentor-knowledge", mentor.id],
+    queryKey: ["knowledge", mentor.id, bot.data?.id],
+    enabled: !!bot.data?.id,
     queryFn: async () => {
+      const botId = bot.data?.id;
+      if (!botId) return [];
       const { data, error } = await supabase
-        .from("mentor_knowledge")
-        .select("id, title, is_active")
-        .eq("mentor_id", mentor.id)
-        .order("created_at");
+        .from("knowledge")
+        .select("id, title, type, content, file_url, is_enabled")
+        .eq("mentor_bot_id", botId)
+        .order("created_date");
       if (error) throw error;
-      return data;
+      return (data ?? []) as KnowledgeRow[];
     },
   });
 
@@ -51,7 +55,8 @@ function Vault() {
         <div className="card" style={{ padding: 24 }} role="alert">
           <b>Data belum bisa dimuat.</b>
           <p className="m" style={{ margin: "4px 0 14px" }}>
-            Periksa koneksi lalu coba lagi.
+            Periksa koneksi lalu coba lagi. Pastikan tabel <code>knowledge</code> sudah dijalankan di
+            Supabase.
           </p>
           <button
             className="btn"
@@ -64,20 +69,38 @@ function Vault() {
             Coba lagi
           </button>
         </div>
-      ) : (
-        bot.data &&
-        knowledge.data && (
-          <>
-            <BotForm mentorId={mentor.id} initial={bot.data} />
-            <Knowledge mentorId={mentor.id} items={knowledge.data} />
-          </>
-        )
+      ) : bot.isPending ? null : (
+        <BotForm
+          mentorUserId={mentor.id}
+          mentorName={mentorDisplayName(mentor.full_name)}
+          institution={mentor.bot?.institution ?? ""}
+          botId={bot.data?.id ?? null}
+          initial={{
+            prompt: bot.data?.prompt ?? "",
+            personality: bot.data?.personality ?? "",
+          }}
+        />
       )}
+      {bot.data?.id && knowledge.data ? (
+        <Knowledge mentorUserId={mentor.id} botId={bot.data.id} items={knowledge.data} />
+      ) : null}
     </MentorShell>
   );
 }
 
-function BotForm({ mentorId, initial }: { mentorId: string; initial: { prompt: string; personality: string } }) {
+function BotForm({
+  mentorUserId,
+  mentorName,
+  institution,
+  botId,
+  initial,
+}: {
+  mentorUserId: string;
+  mentorName: string;
+  institution: string;
+  botId: string | null;
+  initial: { prompt: string; personality: string };
+}) {
   const queryClient = useQueryClient();
   const [prompt, setPrompt] = useState(initial.prompt);
   const [personality, setPersonality] = useState(initial.personality);
@@ -90,13 +113,40 @@ function BotForm({ mentorId, initial }: { mentorId: string; initial: { prompt: s
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
     setState("saving");
-    const { error } = await supabase.from("mentor_chatbots").upsert({ mentor_id: mentorId, ...parsed.data });
+    // UPDATE grant mentor_bots tidak mencakup mentor_user_id — jangan kirim kolom itu saat update.
+    const fields = {
+      name: mentorName,
+      institution,
+      prompt: parsed.data.prompt,
+      personality: parsed.data.personality,
+      is_active: true,
+    };
+    const { error } = botId
+      ? await supabase.from("mentor_bots").update(fields).eq("id", botId)
+      : await supabase.from("mentor_bots").insert({ ...fields, mentor_user_id: mentorUserId });
     if (error) {
       setState("idle");
-      return setErrors({ form: "Personalisasi belum tersimpan. Periksa koneksi lalu coba lagi." });
+      console.error("Simpan personalisasi gagal:", error);
+      const raw = error.message ?? "";
+      let form: string;
+      if (error.code === "23514" || /check constraint/i.test(raw)) {
+        form =
+          "Teks masih ditolak batas panjang di database. Jalankan sql/remove_bot_text_limits.sql di Supabase SQL Editor, lalu muat ulang halaman ini dan simpan lagi. " +
+          (raw ? `Detail: ${raw}` : "");
+      } else if (error.code === "42501" || /permission|privilege/i.test(raw)) {
+        form =
+          "Personalisasi belum tersimpan karena izin kolom. Muat ulang halaman lalu coba lagi. " +
+          (raw ? `Detail: ${raw}` : "");
+      } else {
+        form =
+          "Personalisasi belum tersimpan. Periksa koneksi lalu coba lagi. " +
+          (raw ? `Detail: ${raw}` : "");
+      }
+      return setErrors({ form });
     }
     setState("saved");
-    await queryClient.invalidateQueries({ queryKey: ["mentor-chatbot", mentorId] });
+    await queryClient.invalidateQueries({ queryKey: ["mentor-bot", mentorUserId] });
+    await queryClient.invalidateQueries({ queryKey: ["mentor", mentorUserId] });
   }
 
   return (
@@ -116,7 +166,6 @@ function BotForm({ mentorId, initial }: { mentorId: string; initial: { prompt: s
           className="fi"
           style={{ minHeight: 105 }}
           value={prompt}
-          maxLength={4000}
           placeholder="Contoh: Anda adalah seorang spesialis di bidang desain web-app"
           aria-invalid={errors["prompt"] ? true : undefined}
           onChange={(e) => {
@@ -133,7 +182,6 @@ function BotForm({ mentorId, initial }: { mentorId: string; initial: { prompt: s
           className="fi"
           style={{ minHeight: 80 }}
           value={personality}
-          maxLength={1000}
           placeholder="Contoh: Santai"
           aria-invalid={errors["personality"] ? true : undefined}
           onChange={(e) => {
@@ -157,168 +205,6 @@ function BotForm({ mentorId, initial }: { mentorId: string; initial: { prompt: s
           )}
         </button>
       </form>
-    </>
-  );
-}
-
-function Knowledge({
-  mentorId,
-  items,
-}: {
-  mentorId: string;
-  items: { id: string; title: string; is_active: boolean }[];
-}) {
-  const queryClient = useQueryClient();
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const full = items.length >= KNOWLEDGE_LIMIT;
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["mentor-knowledge", mentorId] });
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const parsed = knowledgeSchema.safeParse({ title, content });
-    if (!parsed.success) return setErrors(fieldErrors(parsed.error));
-    setErrors({});
-    setBusy(true);
-    const { error } = await supabase.from("mentor_knowledge").insert({ mentor_id: mentorId, ...parsed.data });
-    setBusy(false);
-    if (error) {
-      return setErrors({
-        form: error.message.includes("mentor_knowledge_limit")
-          ? `Basis pengetahuan maksimal ${KNOWLEDGE_LIMIT} entri.`
-          : "Entri belum tersimpan. Periksa koneksi lalu coba lagi.",
-      });
-    }
-    setTitle("");
-    setContent("");
-    setAdding(false);
-    await refresh();
-  }
-
-  async function change(run: () => PromiseLike<{ error: unknown }>) {
-    const { error } = await run();
-    setErrors(error ? { list: "Perubahan belum tersimpan. Periksa koneksi lalu coba lagi." } : {});
-    await refresh();
-  }
-
-  return (
-    <>
-      <div className="row sp" style={{ margin: "26px 0 12px" }}>
-        <h4 className="row b" style={{ fontSize: 17 }}>
-          <span style={{ color: "var(--o)" }}>
-            <Icon name="db" />
-          </span>
-          Basis Pengetahuan
-        </h4>
-        <div className="row">
-          <span className="m sm">
-            {items.length}/{KNOWLEDGE_LIMIT}
-          </span>
-          <button
-            className="btn o sm"
-            type="button"
-            style={{ padding: "8px 14px" }}
-            disabled={full || adding}
-            onClick={() => setAdding(true)}
-          >
-            <Icon name="plus" /> Tambah
-          </button>
-        </div>
-      </div>
-      {adding && (
-        <form className="card" style={{ padding: 20, marginBottom: 10 }} onSubmit={add} noValidate>
-          <label className="l" style={{ marginTop: 0 }} htmlFor="kb-title">
-            Judul
-          </label>
-          <input
-            id="kb-title"
-            className="fi"
-            value={title}
-            maxLength={120}
-            placeholder="Contoh: Panduan menyusun proposal skripsi"
-            aria-invalid={errors["title"] ? true : undefined}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          {errors["title"] && <div className="er">{errors["title"]}</div>}
-          <label className="l" htmlFor="kb-content">
-            Isi Pengetahuan
-          </label>
-          <textarea
-            id="kb-content"
-            className="fi"
-            style={{ minHeight: 120 }}
-            value={content}
-            maxLength={20000}
-            placeholder="Tulis materi yang perlu diketahui Mentor-Twin Anda"
-            aria-invalid={errors["content"] ? true : undefined}
-            onChange={(e) => setContent(e.target.value)}
-          />
-          {errors["content"] && <div className="er">{errors["content"]}</div>}
-          {errors["form"] && (
-            <div className="er" role="alert">
-              {errors["form"]}
-            </div>
-          )}
-          <div className="row" style={{ marginTop: 16 }}>
-            <button className="btn" type="submit" disabled={busy} style={{ flex: 1 }}>
-              {busy ? "Menyimpan..." : "Simpan"}
-            </button>
-            <button
-              className="btn out"
-              type="button"
-              onClick={() => {
-                setAdding(false);
-                setErrors({});
-              }}
-            >
-              Batal
-            </button>
-          </div>
-        </form>
-      )}
-      {errors["list"] && (
-        <div className="er" role="alert" style={{ marginBottom: 10 }}>
-          {errors["list"]}
-        </div>
-      )}
-      {items.length === 0 && !adding && (
-        <div className="card m" style={{ padding: "16px", textAlign: "center" }}>
-          Belum ada basis pengetahuan. Tekan Tambah untuk menambahkan.
-        </div>
-      )}
-      {items.map((item) => (
-        <div className="card row item" style={{ marginBottom: 10, padding: "12px 16px" }} key={item.id}>
-          <span style={{ color: "var(--o)" }}>
-            <Icon name="file" />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ overflowWrap: "anywhere" }}>{item.title}</b>
-            <div className="m sm">Teks</div>
-          </div>
-          <button
-            type="button"
-            className={`tg ${item.is_active ? "" : "off"}`}
-            aria-pressed={item.is_active}
-            aria-label={`Aktifkan ${item.title}`}
-            onClick={() =>
-              void change(() =>
-                supabase.from("mentor_knowledge").update({ is_active: !item.is_active }).eq("id", item.id),
-              )
-            }
-          />
-          <button
-            type="button"
-            className="ib"
-            aria-label={`Hapus ${item.title}`}
-            onClick={() => void change(() => supabase.from("mentor_knowledge").delete().eq("id", item.id))}
-          >
-            <Icon name="trash" />
-          </button>
-        </div>
-      ))}
     </>
   );
 }

@@ -1,0 +1,4 @@
+# Send every non-file URL to the Nitro SSR function so deep links
+# (/mentee/chat, /auth, /mentor, …) keep working after a browser refresh.
+# Static files under /assets, favicon, etc. are still served as files.
+/*    /.netlify/functions/server    200

@@ -1,15 +1,18 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react";
 
 import { Brand } from "@/components/mentoo/mentee-profile";
-import { Icon } from "@/components/mentoo/ui";
-import { supabase } from "@/integrations/supabase/client";
+import { PortalExit } from "@/components/mentoo/portal-exit";
+import { Icon, MentooLogo } from "@/components/mentoo/ui";
+import { UniversityPicker } from "@/components/mentoo/university-picker";
+import { supabase } from "@/integrations/supabase/browser-client";
 import type { Tables } from "@/integrations/supabase/types";
 import { fieldErrors } from "@/lib/mentee-profile";
 import { CV_BUCKET, cvError, cvPath, mentorFormSchema } from "@/lib/mentor-profile";
 
-export type Mentor = Tables<"mentors">;
+export type MentorBot = Tables<"mentor_bots">;
+export type MentorUser = Tables<"mentor_users">;
+export type Mentor = MentorUser & { bot: MentorBot | null };
 
 export const mentorQueryKey = (userId: string) => ["mentor", userId];
 
@@ -23,17 +26,6 @@ export function useMentor(): Mentor {
   return mentor;
 }
 
-export function useSignOut(tujuan?: "mentor") {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  return async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    await navigate({ to: "/auth", search: tujuan ? { tujuan } : {}, replace: true });
-  };
-}
-
 // Stores the PDF in the mentor's own folder, replacing any earlier CV.
 export async function uploadCv(userId: string, file: File) {
   return supabase.storage
@@ -41,7 +33,13 @@ export async function uploadCv(userId: string, file: File) {
     .upload(cvPath(userId), file, { upsert: true, contentType: "application/pdf" });
 }
 
-export type MentorFields = { name: string; email: string; phone: string; university: string };
+export function cvLabel(cvUrl: string | null): string {
+  if (!cvUrl) return "Belum diunggah";
+  const parts = cvUrl.split("/");
+  return parts[parts.length - 1] || cvUrl;
+}
+
+export type MentorFields = { full_name: string; email: string; phone: string; institution: string };
 
 export function MentorFieldInputs({
   values,
@@ -53,10 +51,17 @@ export function MentorFieldInputs({
   onChange: (next: MentorFields) => void;
 }) {
   const fields = [
-    ["name", "Nama Lengkap", "text", "name", "Nama lengkap beserta gelar", 100],
+    ["full_name", "Nama Lengkap", "text", "name", "Nama lengkap beserta gelar", 100],
     ["email", "Email", "email", "email", "nama@email.com", 255],
     ["phone", "No. Telepon", "tel", "tel", "08123456789", 20],
-    ["university", "Afiliasi Perguruan Tinggi", "text", "organization", "Contoh: Institut Teknologi Sepuluh Nopember", 150],
+    [
+      "institution",
+      "Afiliasi Perguruan Tinggi",
+      "text",
+      "organization",
+      "Contoh: Institut Teknologi Sepuluh Nopember",
+      150,
+    ],
   ] as const;
   return (
     <>
@@ -65,17 +70,28 @@ export function MentorFieldInputs({
           <label className="b sm" htmlFor={`mentor-${key}`}>
             {label}
           </label>
-          <input
-            id={`mentor-${key}`}
-            className="fi"
-            type={type}
-            value={values[key]}
-            maxLength={max}
-            autoComplete={autoComplete}
-            placeholder={placeholder}
-            aria-invalid={errors[key] ? true : undefined}
-            onChange={(e) => onChange({ ...values, [key]: e.target.value })}
-          />
+          {key === "institution" ? (
+            <UniversityPicker
+              id={`mentor-${key}`}
+              value={values[key]}
+              maxLength={max}
+              placeholder={placeholder}
+              error={errors[key]}
+              onChange={(next) => onChange({ ...values, institution: next })}
+            />
+          ) : (
+            <input
+              id={`mentor-${key}`}
+              className="fi"
+              type={type}
+              value={values[key]}
+              maxLength={max}
+              autoComplete={autoComplete}
+              placeholder={placeholder}
+              aria-invalid={errors[key] ? true : undefined}
+              onChange={(e) => onChange({ ...values, [key]: e.target.value })}
+            />
+          )}
           {errors[key] && <div className="er">{errors[key]}</div>}
         </div>
       ))}
@@ -93,11 +109,15 @@ export function MentorOnboarding({
   email: string;
   onDone: () => void;
 }) {
-  const [values, setValues] = useState<MentorFields>({ name: "", email, phone: "", university: "" });
+  const [values, setValues] = useState<MentorFields>({
+    full_name: "",
+    email,
+    phone: "",
+    institution: "",
+  });
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const signOut = useSignOut("mentor");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -113,14 +133,30 @@ export function MentorOnboarding({
       setSaving(false);
       return setErrors({ cv: "CV belum terunggah. Pastikan berkas PDF maksimal 10 MB, lalu coba lagi." });
     }
-    const { error } = await supabase.from("mentors").insert({
+    const path = cvPath(userId);
+    const { error: userError } = await supabase.from("mentor_users").insert({
       id: userId,
-      ...parsed.data,
-      cv_path: cvPath(userId),
-      cv_file_name: cv.name.slice(-255),
+      full_name: parsed.data.full_name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      specialist: [],
+      cv_url: path,
+    });
+    if (userError) {
+      setSaving(false);
+      return setErrors({ form: "Data belum tersimpan. Periksa koneksi lalu coba lagi." });
+    }
+    const { error: botError } = await supabase.from("mentor_bots").insert({
+      mentor_user_id: userId,
+      name: parsed.data.full_name,
+      institution: parsed.data.institution,
+      specialist: [],
+      prompt: "",
+      personality: "",
+      is_active: false,
     });
     setSaving(false);
-    if (error) return setErrors({ form: "Data belum tersimpan. Periksa koneksi lalu coba lagi." });
+    if (botError) return setErrors({ form: "Profil mentor tersimpan, tetapi Mentor AI belum dibuat. Buka Twin Vault lalu coba lagi." });
     onDone();
   }
 
@@ -169,11 +205,9 @@ export function MentorOnboarding({
           </button>
         </form>
         <p className="m sm" style={{ textAlign: "center", marginTop: 14 }}>
-          Masuk sebagai {email} ·{" "}
-          <a role="button" tabIndex={0} style={{ color: "var(--b)", fontWeight: 600 }} onClick={() => void signOut()}>
-            Keluar
-          </a>
+          Masuk sebagai {email}
         </p>
+        <PortalExit layout="block" tujuan="mentor" />
       </div>
     </div>
   );
@@ -186,13 +220,12 @@ const nav = [
 ] as const;
 
 export function MentorShell({ on, children }: { on: (typeof nav)[number]["to"]; children: ReactNode }) {
-  const signOut = useSignOut("mentor");
   return (
     <div className="mentoo">
       <div className="shell">
         <aside className="side">
           <div className="hd">
-            <b>Mentoo</b>
+            <MentooLogo size={28} />
             <span>Mentor Dashboard</span>
           </div>
           <nav>
@@ -204,10 +237,7 @@ export function MentorShell({ on, children }: { on: (typeof nav)[number]["to"]; 
             ))}
           </nav>
           <div className="ft">
-            <button type="button" className="nv" aria-label="Keluar" onClick={() => void signOut()}>
-              <Icon name="out" />
-              <span>Keluar</span>
-            </button>
+            <PortalExit layout="side" tujuan="mentor" />
           </div>
         </aside>
         <main className="main">
@@ -217,14 +247,3 @@ export function MentorShell({ on, children }: { on: (typeof nav)[number]["to"]; 
     </div>
   );
 }
-
-// Sample conversations from the supplied design; real chat history is not recorded yet.
-export const sampleHistory = [
-  ["Firdaus", 1, 2],
-  ["Sierra", 1, 2],
-  ["Hafizh Karim Fauzi", 1, 2],
-  ["tuyul", 2, 6],
-  ["nabila rifqa", 1, 2],
-  ["Achmad Holil", 1, 2],
-  ["andiz", 1, 0],
-] as const;
