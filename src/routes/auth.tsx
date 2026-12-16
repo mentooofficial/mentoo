@@ -103,6 +103,7 @@ function AuthPage() {
   async function goAfterAuth() {
     if (forMentor) return navigate({ to: "/mentor", replace: true });
     if (forAdmin) return navigate({ to: "/admin", replace: true });
+    // After sign-in/sign-up, return coin buyers to the package they picked.
     if (next?.startsWith("/mentee/beli-coin")) {
       const url = new URL(next, "http://local");
       const paket = url.searchParams.get("paket");
@@ -287,7 +288,9 @@ function AuthPage() {
               portal mentee, atau keluar dulu untuk masuk dengan akun lain.
             </p>
             <button className="btn" type="button" style={{ width: "100%" }} disabled={busy} onClick={() => void goAfterAuth()}>
-              Lanjutkan ke Portal Mentee
+              {next?.startsWith("/mentee/beli-coin")
+                ? "Lanjutkan ke Pembayaran Coin"
+                : "Lanjutkan ke Portal Mentee"}
             </button>
             <button
               className="btn out"

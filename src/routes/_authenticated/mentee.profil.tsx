@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMenteeProfile } from "@/components/mentoo/mentee-profile";
 import { PortalExit } from "@/components/mentoo/portal-exit";
 import { Avatar, Icon, MenteeShell, pageHead } from "@/components/mentoo/ui";
-import { WalletCard } from "@/components/mentoo/wallet";
+import { WalletChip } from "@/components/mentoo/wallet";
 
 export const Route = createFileRoute("/_authenticated/mentee/profil")({
   head: () => pageHead("Profil – Mentoo", "Profil mentee kamu di Mentoo."),
@@ -20,10 +20,12 @@ function Profil() {
   ] as const;
   return (
     <MenteeShell on="/mentee/profil">
-      <h3 className="pt" style={{ fontSize: 24, marginBottom: 16 }}>
-        Profil
-      </h3>
-      <WalletCard userId={user.id} />
+      <div className="mentee-top" style={{ marginBottom: 16 }}>
+        <h3 className="pt" style={{ fontSize: 24, margin: 0 }}>
+          Profil
+        </h3>
+        <WalletChip userId={user.id} />
+      </div>
       <div className="card" style={{ padding: 24 }}>
         <div className="row" style={{ gap: 16 }}>
           <Avatar text={profile.name.charAt(0).toUpperCase()} style={{ width: 64, height: 64, fontSize: 24 }} />

@@ -75,19 +75,53 @@ export async function insertMessage(sessionId: string, role: "user" | "assistant
   return data;
 }
 
-/** Keep Mentor Saya in sync when a mentee opens a bot. */
-export async function rememberMentor(menteeId: string, mentorBotId: string) {
-  const { data, error } = await supabase
-    .from("mentee_users")
-    .select("my_mentors")
-    .eq("id", menteeId)
-    .maybeSingle();
+/**
+ * Unlock a mentor bot: server RPC deducts UNLOCK_MENTOR_COST coins and
+ * appends the bot id to my_mentors. Idempotent if already unlocked.
+ */
+export async function rememberMentor(_menteeId: string, mentorBotId: string) {
+  const { data, error } = await supabase.rpc("unlock_mentor_bot", {
+    p_bot_id: mentorBotId,
+  });
   if (error) throw error;
-  const current = data?.my_mentors ?? [];
-  if (current.includes(mentorBotId)) return;
-  const { error: updateError } = await supabase
-    .from("mentee_users")
-    .update({ my_mentors: [...current, mentorBotId] })
-    .eq("id", menteeId);
-  if (updateError) throw updateError;
+  return typeof data === "number" ? data : Number(data);
+}
+
+/**
+ * Charge CHAT_TURN_COST (1 coin) for one mentee message + mentor reply.
+ * Must be called before persisting the turn. Requires the bot to be unlocked.
+ */
+export async function spendChatCoin(mentorBotId: string) {
+  const { data, error } = await supabase.rpc("spend_chat_coin", {
+    p_bot_id: mentorBotId,
+  });
+  if (error) throw error;
+  return typeof data === "number" ? data : Number(data);
+}
+
+export function chatCoinError(err: unknown): string {
+  const msg =
+    err instanceof Error
+      ? err.message
+      : err && typeof err === "object" && typeof (err as { message?: unknown }).message === "string"
+        ? (err as { message: string }).message
+        : "";
+  if (/insufficient_coins/i.test(msg)) {
+    return "Coin tidak cukup. Setiap pesan + jawaban mentor memakai 1 coin. Beli coin dulu di wallet.";
+  }
+  if (/mentor_not_unlocked/i.test(msg)) {
+    return "Buka mentor dulu sebelum chat.";
+  }
+  if (/spend_chat_coin|PGRST20[25]|Could not find|schema cache|does not exist/i.test(msg)) {
+    return "Fitur coin chat belum aktif di database. Jalankan sql/chat_message_coin.sql di Supabase SQL Editor.";
+  }
+  // Only rewrite known coin/unlock errors; leave other chat/AI errors to the caller.
+  if (/not_authenticated|not_a_mentee|invalid_bot/i.test(msg)) {
+    return msg.includes("not_authenticated")
+      ? "Masuk dulu untuk chat."
+      : msg.includes("not_a_mentee")
+        ? "Hanya akun mentee yang bisa chat."
+        : "Mentor tidak valid.";
+  }
+  return "";
 }

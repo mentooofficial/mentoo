@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/browser-client";
 import { fieldErrors } from "@/lib/mentee-profile";
 import { removeAllKnowledgeFiles } from "@/lib/knowledge-storage";
 import { removeOldPhotos, replaceMentorPhoto } from "@/lib/mentor-photo";
+import { formatCoins } from "@/lib/coins";
 import { CV_BUCKET, cvError, cvPath, mentorFormSchema, photoError } from "@/lib/mentor-profile";
 
 export const Route = createFileRoute("/_authenticated/mentor/profil")({
@@ -166,10 +167,25 @@ function Profil() {
 
   return (
     <MentorShell on="/mentor/profil">
-      <h3 className="pt" style={{ fontSize: 26 }}>
-        Profil Mentor
-      </h3>
-      <p className="pd">Lihat, edit, dan kelola data profil mentor AI Anda</p>
+      <div className="row sp" style={{ marginBottom: 8, gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <h3 className="pt" style={{ fontSize: 26, margin: 0 }}>
+            Profil Mentor
+          </h3>
+          <p className="pd" style={{ margin: "4px 0 0" }}>
+            Lihat, edit, dan kelola data profil mentor AI Anda
+          </p>
+        </div>
+        <div className="wallet" style={{ margin: 0 }} title="30% dari unlock/chat mentee">
+          <span className="wallet-ic" aria-hidden>
+            <Icon name="wallet" />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="m sm">Wallet mentor</div>
+            <b>{formatCoins(Number(mentor.coins ?? 0))}</b>
+          </div>
+        </div>
+      </div>
       <div
         className="card"
         style={{

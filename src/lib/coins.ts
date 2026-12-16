@@ -2,12 +2,20 @@ import { supabase } from "@/integrations/supabase/browser-client";
 
 export const SIGNUP_BONUS_COINS = 100;
 
-export type CoinPackageId = "c100" | "c300" | "c500";
+/** Cost to unlock one Mentor-Twin (deducted from wallet via RPC). */
+export const UNLOCK_MENTOR_COST = 50;
+
+/** Cost per chat turn: 1 mentee message + 1 mentor reply. */
+export const CHAT_TURN_COST = 1;
+
+export type CoinPackageId = "c180" | "c350" | "c1100";
 
 export type CoinPackage = {
   id: CoinPackageId;
   coins: number;
   priceIdr: number;
+  /** Shown under the coin amount, e.g. "Untuk 6 Bulan". */
+  duration: string;
   note: string;
   items: string[];
   /** Highlight this package on the landing page. */
@@ -16,27 +24,30 @@ export type CoinPackage = {
 
 export const COIN_PACKAGES: readonly CoinPackage[] = [
   {
-    id: "c100",
-    coins: 100,
+    id: "c180",
+    coins: 180,
     priceIdr: 20_000,
-    note: "Cocok untuk mulai",
-    items: ["100 coin ke wallet", "Buka Mentor-Twin", "Chat sesuai kebutuhan"],
+    duration: "Untuk 6 Bulan",
+    note: "Paket hemat jangka menengah",
+    items: ["180 coin ke wallet", "Buka Mentor-Twin", "Chat sesuai kebutuhan"],
     pop: false,
   },
   {
-    id: "c300",
-    coins: 300,
-    priceIdr: 80_000,
-    note: "Paling dipilih",
-    items: ["300 coin ke wallet", "Akses semua Mentor-Twin", "Prioritas respons"],
-    pop: true,
+    id: "c350",
+    coins: 350,
+    priceIdr: 30_000,
+    duration: "Untuk 1 Bulan",
+    note: "Lebih banyak coin per bulan",
+    items: ["350 coin ke wallet", "Akses semua Mentor-Twin", "Prioritas respons"],
+    pop: false,
   },
   {
-    id: "c500",
-    coins: 500,
-    priceIdr: 150_000,
+    id: "c1100",
+    coins: 1100,
+    priceIdr: 100_000,
+    duration: "Untuk 12 Bulan",
     note: "Untuk yang serius belajar",
-    items: ["500 coin ke wallet", "Akses semua Mentor-Twin", "Prioritas respons", "Konsultasi lebih panjang"],
+    items: ["1100 coin ke wallet", "Akses semua Mentor-Twin", "Prioritas respons", "Konsultasi lebih panjang"],
     pop: false,
   },
 ] as const;
@@ -62,6 +73,11 @@ export function formatIdr(amount: number): string {
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+/** Button label matching the landing design: "Rp. 20.000". */
+export function formatPriceButton(amount: number): string {
+  return `Rp. ${new Intl.NumberFormat("id-ID").format(amount)}`;
 }
 
 export function formatCoins(n: number): string {

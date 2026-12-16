@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AdminAccessNeeded, AdminShell } from "@/components/mentoo/admin";
 import { Avatar, Icon, LoadFailed, mentorDisplayName, pageHead, type IconName } from "@/components/mentoo/ui";
 import { supabase } from "@/integrations/supabase/browser-client";
+import { formatCoins } from "@/lib/coins";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => pageHead("Dashboard Admin – Mentoo", "Ringkasan Mentor AI, mentee, dan chat di Mentoo."),
@@ -64,6 +65,16 @@ function AdminDashboard() {
     },
   });
 
+  const adminWallet = useQuery({
+    queryKey: ["admin", "wallet"],
+    enabled: adminCheck.data === true,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("admin_users").select("coins").limit(1).maybeSingle();
+      if (error) throw error;
+      return data?.coins ?? 0;
+    },
+  });
+
   if (adminCheck.isPending) return <div className="mentoo" />;
   if (adminCheck.isError) {
     return (
@@ -79,14 +90,17 @@ function AdminDashboard() {
     return <AdminAccessNeeded title="Dashboard Admin" on="/admin" wide />;
   }
 
-  if (mentors.isPending || menteeCount.isPending || chatStats.isPending) return <div className="mentoo" />;
-  if (mentors.isError || menteeCount.isError || chatStats.isError) {
+  if (mentors.isPending || menteeCount.isPending || chatStats.isPending || adminWallet.isPending) {
+    return <div className="mentoo" />;
+  }
+  if (mentors.isError || menteeCount.isError || chatStats.isError || adminWallet.isError) {
     return (
       <LoadFailed
         onRetry={() => {
           void mentors.refetch();
           void menteeCount.refetch();
           void chatStats.refetch();
+          void adminWallet.refetch();
         }}
       />
     );
@@ -111,16 +125,27 @@ function AdminDashboard() {
 
   return (
     <AdminShell on="/admin" wide>
-      <div className="row sp" style={{ marginBottom: 20 }}>
-        <h3 className="pt" style={{ fontSize: 26 }}>
+      <div className="row sp" style={{ marginBottom: 20, gap: 12, flexWrap: "wrap" }}>
+        <h3 className="pt" style={{ fontSize: 26, margin: 0 }}>
           Dashboard Admin
         </h3>
-        <select className="in" style={{ width: 185 }} aria-label="Filter mentor" defaultValue="Semua Mentor">
-          <option>Semua Mentor</option>
-          {mentorRows.map((m) => (
-            <option key={m.id}>{mentorDisplayName(m.full_name)}</option>
-          ))}
-        </select>
+        <div className="row" style={{ gap: 12, marginLeft: "auto", flexWrap: "wrap" }}>
+          <div className="wallet" style={{ margin: 0 }} title="70% dari unlock/chat mentee">
+            <span className="wallet-ic" aria-hidden>
+              <Icon name="wallet" />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="m sm">Wallet admin</div>
+              <b>{formatCoins(adminWallet.data)}</b>
+            </div>
+          </div>
+          <select className="in" style={{ width: 185 }} aria-label="Filter mentor" defaultValue="Semua Mentor">
+            <option>Semua Mentor</option>
+            {mentorRows.map((m) => (
+              <option key={m.id}>{mentorDisplayName(m.full_name)}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="stats f">

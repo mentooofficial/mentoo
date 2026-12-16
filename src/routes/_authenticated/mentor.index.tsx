@@ -4,6 +4,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { MentorShell, useMentor } from "@/components/mentoo/mentor";
 import { Icon, pageHead, type IconName } from "@/components/mentoo/ui";
 import { listMentorSessions } from "@/lib/chat";
+import { formatCoins } from "@/lib/coins";
+
 export const Route = createFileRoute("/_authenticated/mentor/")({
   head: () => pageHead("Insight Mentor – Mentoo", "Ringkasan aktivitas Mentor-Twin Anda di Mentoo."),
   component: Insight,
@@ -28,6 +30,7 @@ function Insight() {
   const sessionCount = rows.length || uniqueMentees;
   const avg = sessionCount === 0 ? 0 : Math.round((totalChat / sessionCount) * 10) / 10;
   const rating = Number(mentor.bot?.rating ?? 0);
+  const mentorCoins = Number(mentor.coins ?? 0);
 
   const stats: [IconName, string, string, string?][] = [
     ["chat", String(totalChat), "Total Chat"],
@@ -38,6 +41,15 @@ function Insight() {
 
   return (
     <MentorShell on="/mentor">
+      <div className="wallet" style={{ marginBottom: 16 }} title="30% dari unlock/chat mentee">
+        <span className="wallet-ic" aria-hidden>
+          <Icon name="wallet" />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="m sm">Wallet mentor</div>
+          <b>{formatCoins(mentorCoins)}</b>
+        </div>
+      </div>
       <div className="g3" style={{ gridTemplateColumns: "1fr 1fr", gap: 14 }}>
         <Link className="qa" to="/mentor/vault">
           <div className="ic">

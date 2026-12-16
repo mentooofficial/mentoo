@@ -3,7 +3,11 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import {
   MentorOnboarding,
+  MentorPendingVerification,
+  MentorPrivacyAgreement,
   MentorProvider,
+  hasAcceptedMentorPrivacy,
+  isMentorVerified,
   mentorQueryKey,
   type Mentor,
   type MentorBot,
@@ -11,7 +15,7 @@ import {
 import { LoadFailed } from "@/components/mentoo/ui";
 import { supabase } from "@/integrations/supabase/browser-client";
 
-// Mentor portal: opens only after the signed-in user has submitted the application form.
+// Mentor portal: apply → wait admin → privacy agree → Insight/Vault/Profil.
 export const Route = createFileRoute("/_authenticated/mentor")({
   component: MentorLayout,
 });
@@ -44,6 +48,21 @@ function MentorLayout() {
       <MentorOnboarding
         userId={user.id}
         email={user.email}
+        onDone={() => queryClient.invalidateQueries({ queryKey })}
+      />
+    );
+  }
+
+  // Step 1: wait until admin verifies.
+  if (!isMentorVerified(data)) {
+    return <MentorPendingVerification mentor={data} />;
+  }
+
+  // Step 2: privacy policy after admin approval.
+  if (!hasAcceptedMentorPrivacy(data)) {
+    return (
+      <MentorPrivacyAgreement
+        mentor={data}
         onDone={() => queryClient.invalidateQueries({ queryKey })}
       />
     );

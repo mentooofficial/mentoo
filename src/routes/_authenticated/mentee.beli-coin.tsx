@@ -11,7 +11,7 @@ import {
   confirmCoinPurchase,
   fetchWalletBalance,
   formatCoins,
-  formatIdr,
+  formatPriceButton,
   walletQueryKey,
   type CoinPackageId,
   type PaymentMethodId,
@@ -60,20 +60,21 @@ function BeliCoin() {
       <h3 className="pt" style={{ fontSize: 24 }}>
         Pembayaran Coin
       </h3>
-      <p className="pd">Pilih metode pembayaran (dummy), lalu konfirmasi untuk menambah coin ke wallet.</p>
 
-      <div className="card row sp" style={{ padding: 16, marginBottom: 16 }}>
-        <div>
+      <div className="wallet" style={{ marginTop: 12, marginBottom: 16 }}>
+        <span className="wallet-ic" aria-hidden>
+          <Icon name="wallet" />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div className="m sm">Saldo wallet saat ini</div>
           {wallet.isPending ? (
             <b>—</b>
           ) : wallet.isError ? (
             <span className="er">Belum bisa dimuat</span>
           ) : (
-            <b style={{ fontSize: 20 }}>{formatCoins(wallet.data)}</b>
+            <b>{formatCoins(wallet.data)}</b>
           )}
         </div>
-        <Icon name="star" />
       </div>
 
       {done ? (
@@ -95,22 +96,26 @@ function BeliCoin() {
       ) : !selected ? (
         <div className="card" style={{ padding: 20 }}>
           <b>Pilih paket coin</b>
-          <p className="m sm" style={{ margin: "6px 0 14px" }}>
-            Pembelian hanya untuk akun yang sudah daftar atau masuk.
-          </p>
-          <div className="g3" style={{ gap: 12 }}>
+          <div className="g3 price-grid" style={{ marginTop: 14 }}>
             {COIN_PACKAGES.map((p) => (
               <Link
                 key={p.id}
                 to="/mentee/beli-coin"
                 search={{ paket: p.id }}
                 className={`card price ${p.pop ? "pop" : ""}`}
-                style={{ textDecoration: "none", color: "inherit", padding: 16 }}
+                style={{ textDecoration: "none", color: "inherit" }}
               >
-                <div className="coin-amt">{p.coins}</div>
-                <div className="sm m">coin</div>
+                <div className="coin-amt">
+                  {p.coins} <span>coin</span>
+                </div>
+                <ul>
+                  <li>
+                    <Icon name="chk" />
+                    {p.duration}
+                  </li>
+                </ul>
                 <div className="btn" style={{ width: "100%", marginTop: 12 }}>
-                  {formatIdr(p.priceIdr)}
+                  {formatPriceButton(p.priceIdr)}
                 </div>
               </Link>
             ))}
@@ -138,12 +143,12 @@ function BeliCoin() {
           >
             <div>
               <div className="coin-amt" style={{ fontSize: 36 }}>
-                {selected.coins}
+                {selected.coins} <span>coin</span>
               </div>
-              <div className="m sm">coin masuk ke wallet</div>
+              <div className="m sm">{selected.duration}</div>
               <div className="m sm">{selected.note}</div>
             </div>
-            <b style={{ fontSize: 18 }}>{formatIdr(selected.priceIdr)}</b>
+            <b style={{ fontSize: 18 }}>{formatPriceButton(selected.priceIdr)}</b>
           </div>
 
           <b style={{ display: "block", marginTop: 18 }}>Metode pembayaran</b>
@@ -201,7 +206,7 @@ function BeliCoin() {
           )}
 
           <button className="btn" type="submit" disabled={buy.isPending || !method} style={{ width: "100%", marginTop: 14 }}>
-            {buy.isPending ? "Memproses..." : `Konfirmasi · ${formatIdr(selected.priceIdr)}`}
+            {buy.isPending ? "Memproses..." : `Konfirmasi · ${formatPriceButton(selected.priceIdr)}`}
           </button>
           <Link className="btn out" to="/mentee/beli-coin" style={{ width: "100%", marginTop: 8, display: "block", textAlign: "center" }}>
             Ganti paket

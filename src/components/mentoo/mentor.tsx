@@ -9,6 +9,12 @@ import { supabase } from "@/integrations/supabase/browser-client";
 import type { Tables } from "@/integrations/supabase/types";
 import { fieldErrors } from "@/lib/mentee-profile";
 import { CV_BUCKET, cvError, cvPath, mentorFormSchema } from "@/lib/mentor-profile";
+import {
+  MENTOR_PRIVACY_SECTIONS,
+  MENTOR_PRIVACY_TITLE,
+  MENTOR_PRIVACY_VERSION,
+  hasAcceptedMentorPrivacy,
+} from "@/lib/mentor-privacy";
 
 export type MentorBot = Tables<"mentor_bots">;
 export type MentorUser = Tables<"mentor_users">;
@@ -154,9 +160,14 @@ export function MentorOnboarding({
       prompt: "",
       personality: "",
       is_active: false,
+      verified: false,
     });
     setSaving(false);
-    if (botError) return setErrors({ form: "Profil mentor tersimpan, tetapi Mentor AI belum dibuat. Buka Twin Vault lalu coba lagi." });
+    if (botError) {
+      return setErrors({
+        form: "Profil mentor tersimpan, tetapi Mentor AI belum dibuat. Hubungi admin Mentoo setelah verifikasi.",
+      });
+    }
     onDone();
   }
 
@@ -207,6 +218,154 @@ export function MentorOnboarding({
         <p className="m sm" style={{ textAlign: "center", marginTop: 14 }}>
           Masuk sebagai {email}
         </p>
+        <PortalExit layout="block" tujuan="mentor" />
+      </div>
+    </div>
+  );
+}
+
+/** True when admin has approved the mentor and the bot may be used. */
+export function isMentorVerified(mentor: Mentor): boolean {
+  return mentor.status === "active" && mentor.bot?.verified === true;
+}
+
+export { hasAcceptedMentorPrivacy };
+
+/** Waiting screen while admin reviews the application. */
+export function MentorPendingVerification({ mentor }: { mentor: Mentor }) {
+  return (
+    <div className="mentoo">
+      <div className="mob">
+        <Brand />
+        <div className="card of" style={{ padding: 22 }}>
+          <h3 style={{ fontSize: 20 }}>Menunggu Verifikasi Admin</h3>
+          <p className="m" style={{ margin: "8px 0 14px" }}>
+            Halo <b style={{ color: "var(--t)" }}>{mentor.full_name}</b>. Pengajuan Mentor-Twin kamu sudah
+            masuk. Setelah admin menyetujui, kamu akan diminta menyetujui kebijakan privasi sebelum Twin
+            Vault dan Profil dibuka.
+          </p>
+          <div
+            className="row sp"
+            style={{
+              padding: 12,
+              borderRadius: 12,
+              background: "#fff7ed",
+              border: "1px solid #fed7aa",
+              marginBottom: 14,
+            }}
+          >
+            <span className="sm m">Status</span>
+            <b className="sm" style={{ color: "#9a3412" }}>
+              Menunggu Verifikasi
+            </b>
+          </div>
+          <p className="m sm" style={{ marginBottom: 0 }}>
+            Langkah berikutnya setelah disetujui: setujui kebijakan privasi (langkah 2).
+          </p>
+        </div>
+        <PortalExit layout="block" tujuan="mentor" />
+      </div>
+    </div>
+  );
+}
+
+/** Step 2 after admin approval: agree to privacy policy before portal access. */
+export function MentorPrivacyAgreement({
+  mentor,
+  onDone,
+}: {
+  mentor: Mentor;
+  onDone: () => void;
+}) {
+  const [privacyOk, setPrivacyOk] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!privacyOk) {
+      setError("Centang persetujuan kebijakan privasi untuk melanjutkan.");
+      return;
+    }
+    setError("");
+    setSaving(true);
+    const { error: rpcError } = await supabase.rpc("mentor_accept_privacy", {
+      p_version: MENTOR_PRIVACY_VERSION,
+    });
+    setSaving(false);
+    if (rpcError) {
+      const msg = rpcError.message || "";
+      if (/mentor_accept_privacy|PGRST20|Could not find|schema cache|does not exist/i.test(msg)) {
+        setError("Fungsi belum aktif di database. Jalankan sql/mentor_access_and_revenue.sql di Supabase.");
+        return;
+      }
+      if (/not_verified/i.test(msg)) {
+        setError("Akun belum diverifikasi admin.");
+        return;
+      }
+      setError(msg || "Persetujuan belum tersimpan. Coba lagi.");
+      return;
+    }
+    onDone();
+  }
+
+  return (
+    <div className="mentoo">
+      <div className="mob">
+        <Brand />
+        <form className="card of" onSubmit={submit} noValidate>
+          <div className="m sm" style={{ marginBottom: 6 }}>
+            Langkah 2 dari 2 · Setelah verifikasi admin
+          </div>
+          <h3 style={{ fontSize: 20 }}>Setujui Kebijakan Privasi</h3>
+          <p className="m" style={{ margin: "4px 0 12px" }}>
+            Halo <b style={{ color: "var(--t)" }}>{mentor.full_name}</b>. Profilmu sudah disetujui. Setujui
+            kebijakan berikut untuk mengaktifkan Twin Vault dan Mentor-Twin.
+          </p>
+          <div className="card" style={{ padding: 14, background: "#f8fafc", border: "1px solid var(--l)" }}>
+            <b className="sm" style={{ display: "block", marginBottom: 8 }}>
+              {MENTOR_PRIVACY_TITLE}
+            </b>
+            <div
+              style={{ maxHeight: 220, overflow: "auto", fontSize: 12, color: "var(--m)", lineHeight: 1.45 }}
+              tabIndex={0}
+            >
+              {MENTOR_PRIVACY_SECTIONS.map((s) => (
+                <div key={s.heading} style={{ marginBottom: 10 }}>
+                  <b style={{ color: "var(--t)", display: "block", marginBottom: 2 }}>{s.heading}</b>
+                  {s.body}
+                </div>
+              ))}
+            </div>
+          </div>
+          <label
+            className="row sm"
+            style={{ gap: 10, marginTop: 14, alignItems: "flex-start", cursor: "pointer" }}
+          >
+            <input
+              type="checkbox"
+              checked={privacyOk}
+              onChange={(e) => {
+                setPrivacyOk(e.target.checked);
+                setError("");
+              }}
+              style={{ marginTop: 3 }}
+              aria-invalid={error ? true : undefined}
+            />
+            <span>
+              Saya telah membaca dan menyetujui kebijakan privasi & ketentuan mentor Mentoo (versi{" "}
+              {MENTOR_PRIVACY_VERSION}).
+            </span>
+          </label>
+          {error ? (
+            <div className="er" role="alert" style={{ marginTop: 10 }}>
+              {error}
+            </div>
+          ) : null}
+          <button className="btn" type="submit" disabled={saving} style={{ width: "100%", marginTop: 18 }}>
+            {saving ? "Menyimpan..." : "Setuju & Lanjutkan"}
+          </button>
+        </form>
         <PortalExit layout="block" tujuan="mentor" />
       </div>
     </div>

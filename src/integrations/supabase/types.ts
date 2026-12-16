@@ -18,15 +18,18 @@ export type Database = {
         Row: {
           id: string
           created_date: string
+          coins: number
         }
         ComputedFields: never
         Insert: {
           id: string
           created_date?: string
+          coins?: number
         }
         Update: {
           id?: string
           created_date?: string
+          coins?: number
         }
         Relationships: []
       }
@@ -121,6 +124,9 @@ export type Database = {
           status: string
           specialist: string[]
           cv_url: string | null
+          coins: number
+          privacy_accepted_at: string | null
+          privacy_version: string | null
           created_date: string
           updated_date: string
         }
@@ -133,6 +139,9 @@ export type Database = {
           status?: string
           specialist?: string[]
           cv_url?: string | null
+          coins?: number
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
           created_date?: string
           updated_date?: string
         }
@@ -144,6 +153,9 @@ export type Database = {
           status?: string
           specialist?: string[]
           cv_url?: string | null
+          coins?: number
+          privacy_accepted_at?: string | null
+          privacy_version?: string | null
           created_date?: string
           updated_date?: string
         }
@@ -427,8 +439,20 @@ export type Database = {
         Args: { p_new_password: string }
         Returns: boolean
       }
+      mentor_accept_privacy: {
+        Args: { p_version: string }
+        Returns: boolean
+      }
       confirm_coin_purchase: {
         Args: { p_package_id: string; p_payment_method: string }
+        Returns: number
+      }
+      unlock_mentor_bot: {
+        Args: { p_bot_id: string }
+        Returns: number
+      }
+      spend_chat_coin: {
+        Args: { p_bot_id: string }
         Returns: number
       }
       get_mentor_chat_context: {

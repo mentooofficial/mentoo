@@ -6,14 +6,18 @@ import { Avatar, Icon, LoadFailed, mentorDisplayName, pageHead } from "@/compone
 import { MentorAction, useMyMentorIds } from "@/components/mentoo/unlock";
 import { supabase } from "@/integrations/supabase/browser-client";
 import {
+  chatCoinError,
   createSession,
   ensureSession,
   insertMessage,
   listMenteeSessions,
   listMessages,
+  spendChatCoin,
   type ChatMessage,
 } from "@/lib/chat";
+import { CHAT_TURN_COST, walletQueryKey } from "@/lib/coins";
 import { generateMentorReply } from "@/lib/mentor-reply";
+import { WalletChip } from "@/components/mentoo/wallet";
 
 type ChatContext = {
   name?: string;
@@ -119,7 +123,10 @@ function Chat() {
 
   const send = useMutation({
     mutationFn: async (text: string) => {
-      if (!activeSessionId || !bot.data) throw new Error("Sesi chat belum siap");
+      if (!activeSessionId || !bot.data || !botId) throw new Error("Sesi chat belum siap");
+
+      // 1 coin per turn (pesan mentee + 1 jawaban mentor) — potong dulu di server.
+      await spendChatCoin(botId);
 
       const payload =
         chatContext.data ??
@@ -189,6 +196,7 @@ function Chat() {
       ]);
       void qc.invalidateQueries({ queryKey: messagesKey });
       void qc.invalidateQueries({ queryKey: ["mentee", "chat-sessions", user.id] });
+      void qc.invalidateQueries({ queryKey: walletQueryKey(user.id) });
     },
     onSettled: () => {
       setWaitingReply(false);
@@ -314,7 +322,7 @@ function Chat() {
               <Icon name="user" size={16} />
             </span>
           )}
-          <div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div className="row b" style={{ gap: 5 }}>
               {bot.data ? mentorDisplayName(bot.data.name) : "Pilih Mentor"}
             </div>
@@ -322,6 +330,7 @@ function Chat() {
               {bot.data?.institution || (ready ? "Mentor-Twin aktif" : "Belum ada Mentor-Twin aktif")}
             </div>
           </div>
+          <WalletChip userId={user.id} />
         </header>
         <div className="body">
           <div className="box">
@@ -355,6 +364,8 @@ function Chat() {
             {send.isError ? (
               <div className="er" role="alert" style={{ marginTop: 12 }}>
                 {(() => {
+                  const coinMsg = chatCoinError(send.error);
+                  if (coinMsg) return coinMsg;
                   const err = send.error as { message?: unknown } | null;
                   const msg =
                     err instanceof Error
@@ -364,13 +375,28 @@ function Chat() {
                         : "";
                   return msg.trim() || "Jawaban mentor belum bisa dibuat. Periksa koneksi lalu coba lagi.";
                 })()}
+                {/insufficient_coins/i.test(
+                  send.error instanceof Error
+                    ? send.error.message
+                    : String((send.error as { message?: string })?.message ?? ""),
+                ) ? (
+                  <div style={{ marginTop: 8 }}>
+                    <Link className="btn sm" to="/mentee/beli-coin">
+                      Beli Coin
+                    </Link>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
         </div>
         <form className="in2" onSubmit={onSubmit}>
           <input
-            placeholder={waitingReply ? "Mentor sedang menjawab..." : "Tulis pesan..."}
+            placeholder={
+              waitingReply
+                ? "Mentor sedang menjawab..."
+                : `Tulis pesan... (${CHAT_TURN_COST} coin)`
+            }
             aria-label="Tulis pesan"
             value={draft}
             disabled={!ready || waitingReply}

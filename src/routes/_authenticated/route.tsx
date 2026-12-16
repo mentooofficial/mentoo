@@ -22,7 +22,12 @@ export const Route = createFileRoute("/_authenticated")({
           : location.pathname.startsWith("/admin")
             ? { tujuan: "admin" }
             : next.startsWith("/mentee")
-              ? { next }
+              ? {
+                  // Coin checkout and other mentee pages: sign in / sign up first,
+                  // then return to the same URL (including ?paket=…).
+                  next,
+                  mode: "masuk" as const,
+                }
               : {},
       });
     }

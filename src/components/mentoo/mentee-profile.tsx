@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, type FormEvent } from "react";
 
-import { MentooLogo } from "@/components/mentoo/ui";
 import { supabase } from "@/integrations/supabase/browser-client";
 import {
   MIN_INTERESTS,
@@ -66,8 +65,17 @@ export function InterestPicker({
 export function Brand() {
   return (
     <div className="brand">
-      <MentooLogo size={36} />
-      <span className="m sm">Connect · Grow · Succeed</span>
+      <img
+        src="/mentoo-logo.png"
+        alt=""
+        width={36}
+        height={36}
+        className="brand-mark"
+      />
+      <div className="brand-copy">
+        <b>Mentoo</b>
+        <span>Connect · Grow · Succeed</span>
+      </div>
     </div>
   );
 }

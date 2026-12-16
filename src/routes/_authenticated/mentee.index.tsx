@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { useMenteeProfile } from "@/components/mentoo/mentee-profile";
-import { Avatar, Icon, MenteeShell, MentooLogo, Verified, mentorDisplayName, pageHead } from "@/components/mentoo/ui";
+import { Avatar, Icon, MenteeShell, Verified, mentorDisplayName, pageHead } from "@/components/mentoo/ui";
 import { MentorAction, useMyMentorIds } from "@/components/mentoo/unlock";
-import { WalletCard } from "@/components/mentoo/wallet";
+import { MenteeTopBar } from "@/components/mentoo/wallet";
 import { supabase } from "@/integrations/supabase/browser-client";
 
 export const Route = createFileRoute("/_authenticated/mentee/")({
@@ -75,11 +75,7 @@ function MenteeHome() {
 
   return (
     <MenteeShell on="/mentee">
-      <div className="brand">
-        <MentooLogo size={36} />
-        <span className="m sm">Connect · Grow · Succeed</span>
-      </div>
-      <WalletCard userId={user.id} />
+      <MenteeTopBar userId={user.id} />
       <div className="ban">
         <div>Halo, {firstName} ! 👋</div>
         <h2>Temukan Mentor Terbaik untuk Karirmu</h2>
@@ -103,13 +99,18 @@ function MenteeHome() {
               <div className="b" style={{ color: "var(--o)" }}>
                 ★ <span style={{ color: "var(--t)" }}>{m.rating}</span>
               </div>
-              <div className="row b" style={{ justifyContent: "center", gap: 4 }}>
-                {mentorDisplayName(m.name)} <Verified />
+              <div className="row b mc-name">
+                <span className="mc-name-text">{mentorDisplayName(m.name)}</span>
+                <Verified />
               </div>
-              <div className="m sm">{m.specialist.join(", ") || "—"}</div>
-              <div className="m sm">
-                <Icon name="bld" size={12} /> {m.institution || "—"}
-              </div>
+              {m.specialist.length > 0 ? (
+                <div className="m sm mc-clip">{m.specialist.join(", ")}</div>
+              ) : null}
+              {m.institution?.trim() ? (
+                <div className="m sm mc-clip">
+                  <Icon name="bld" size={12} /> {m.institution}
+                </div>
+              ) : null}
               <Link
                 className="btn"
                 style={{ width: "100%", marginTop: 10 }}
@@ -140,14 +141,19 @@ function MenteeHome() {
               <div className="b" style={{ color: "var(--o)" }}>
                 ★ <span style={{ color: "var(--t)" }}>{m.rating}</span>
               </div>
-              <div className="row b" style={{ justifyContent: "center", gap: 4 }}>
-                {mentorDisplayName(m.name)} <Verified />
+              <div className="row b mc-name">
+                <span className="mc-name-text">{mentorDisplayName(m.name)}</span>
+                <Verified />
               </div>
-              <div className="m sm">{m.specialist.join(", ") || "—"}</div>
-              <div className="m sm">
-                <Icon name="bld" size={12} /> {m.institution || "—"}
-              </div>
-              <div className="m sm" style={{ marginBottom: 10 }}>
+              {m.specialist.length > 0 ? (
+                <div className="m sm mc-clip">{m.specialist.join(", ")}</div>
+              ) : null}
+              {m.institution?.trim() ? (
+                <div className="m sm mc-clip">
+                  <Icon name="bld" size={12} /> {m.institution}
+                </div>
+              ) : null}
+              <div className="m sm mc-clip" style={{ marginBottom: 10 }}>
                 0 · {m.total_mentees} mentee
               </div>
               <MentorAction

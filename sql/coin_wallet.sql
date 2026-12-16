@@ -9,9 +9,11 @@
 -- 5) Kolom coins tidak bisa diubah langsung dari client (hanya lewat RPC).
 --
 -- Paket (harus sama dengan src/lib/coins.ts):
---   c100 → Rp 20.000 → 100 coin
---   c300 → Rp 80.000 → 300 coin
---   c500 → Rp 150.000 → 500 coin
+--   c180  → Rp 20.000  → 180 coin
+--   c350  → Rp 30.000  → 350 coin
+--   c1100 → Rp 100.000 → 1100 coin
+-- Bonus daftar: 100 coin (bukan paket beli).
+-- Jika tabel/RPC lama sudah terpasang, jalankan juga sql/coin_packages_update.sql.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -29,8 +31,9 @@ REVOKE INSERT, UPDATE ON public.mentee_users FROM authenticated;
 GRANT INSERT (
   id, email, full_name, nickname, interest_field, my_mentors, explanation_style
 ) ON public.mentee_users TO authenticated;
+-- my_mentors / coins hanya lewat RPC (unlock_mentor_bot / confirm_coin_purchase).
 GRANT UPDATE (
-  email, full_name, nickname, interest_field, my_mentors, explanation_style
+  email, full_name, nickname, interest_field, explanation_style
 ) ON public.mentee_users TO authenticated;
 
 -- -----------------------------------------------------------------------------
@@ -54,7 +57,7 @@ BEGIN
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       mentee_id %s NOT NULL REFERENCES public.mentee_users(id) ON DELETE CASCADE,
       package_id text NOT NULL
-        CHECK (package_id IN ('c100', 'c300', 'c500')),
+        CHECK (package_id IN ('c180', 'c350', 'c1100', 'c100', 'c300', 'c500')),
       coins integer NOT NULL CHECK (coins > 0),
       price_idr integer NOT NULL CHECK (price_idr > 0),
       payment_method text NOT NULL CHECK (char_length(btrim(payment_method)) BETWEEN 1 AND 60),
@@ -118,9 +121,9 @@ BEGIN
   END IF;
 
   CASE p_package_id
-    WHEN 'c100' THEN v_coins := 100;  v_price := 20000;
-    WHEN 'c300' THEN v_coins := 300;  v_price := 80000;
-    WHEN 'c500' THEN v_coins := 500;  v_price := 150000;
+    WHEN 'c180'  THEN v_coins := 180;  v_price := 20000;
+    WHEN 'c350'  THEN v_coins := 350;  v_price := 30000;
+    WHEN 'c1100' THEN v_coins := 1100; v_price := 100000;
     ELSE RAISE EXCEPTION 'invalid_package';
   END CASE;
 

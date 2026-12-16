@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 
+import { Icon } from "@/components/mentoo/ui";
 import { supabase } from "@/integrations/supabase/browser-client";
 import { rememberMentor } from "@/lib/chat";
+import { UNLOCK_MENTOR_COST, fetchWalletBalance, walletQueryKey } from "@/lib/coins";
 
 export const myMentorIdsKey = (userId: string) => ["mentee", "my-mentor-ids", userId];
 
@@ -23,9 +25,41 @@ export function useMyMentorIds(userId: string) {
   });
 }
 
+function unlockErrorMessage(err: unknown): string {
+  const msg =
+    err instanceof Error
+      ? err.message
+      : err && typeof err === "object" && typeof (err as { message?: unknown }).message === "string"
+        ? (err as { message: string }).message
+        : "";
+  if (/insufficient_coins/i.test(msg)) {
+    return `Coin tidak cukup. Butuh ${UNLOCK_MENTOR_COST} coin.`;
+  }
+  if (/bot_unavailable|invalid_bot/i.test(msg)) {
+    return "Mentor ini belum tersedia untuk dibuka.";
+  }
+  if (/not_a_mentee|not_authenticated/i.test(msg)) {
+    return "Masuk sebagai mentee dulu untuk membuka mentor.";
+  }
+  if (/unlock_mentor_bot|PGRST20[25]|Could not find|schema cache|does not exist/i.test(msg)) {
+    return "Fitur unlock berbayar belum aktif di database. Jalankan sql/unlock_mentor_coin.sql di Supabase SQL Editor.";
+  }
+  return msg || "Mentor belum bisa dibuka. Periksa koneksi lalu coba lagi.";
+}
+
+function isInsufficient(err: unknown): boolean {
+  const msg =
+    err instanceof Error
+      ? err.message
+      : err && typeof err === "object" && typeof (err as { message?: unknown }).message === "string"
+        ? (err as { message: string }).message
+        : "";
+  return /insufficient_coins/i.test(msg);
+}
+
 /**
- * Chat button for an unlocked mentor; "Buka Mentor" with a confirmation
- * dialog for a locked one. Chat is only possible after unlocking.
+ * Chat button for an unlocked mentor; Unlock confirmation for a locked one.
+ * Unlock costs UNLOCK_MENTOR_COST coins.
  */
 export function MentorAction({
   userId,
@@ -47,20 +81,29 @@ export function MentorAction({
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
 
+  const wallet = useQuery({
+    queryKey: walletQueryKey(userId),
+    queryFn: () => fetchWalletBalance(userId),
+    enabled: open,
+  });
+
   const unlock = useMutation({
-    mutationFn: async () => {
-      await rememberMentor(userId, botId);
-    },
+    mutationFn: async () => rememberMentor(userId, botId),
     onSuccess: async () => {
       setOpen(false);
       await Promise.all([
         qc.invalidateQueries({ queryKey: myMentorIdsKey(userId) }),
         qc.invalidateQueries({ queryKey: ["mentee", "my-mentors", userId] }),
         qc.invalidateQueries({ queryKey: ["mentee-user", userId] }),
+        qc.invalidateQueries({ queryKey: walletQueryKey(userId) }),
       ]);
       onUnlocked?.();
     },
   });
+
+  const balance = wallet.data ?? 0;
+  const needCoins =
+    (wallet.isSuccess && balance < UNLOCK_MENTOR_COST) || isInsufficient(unlock.error);
 
   if (unlocked) {
     return (
@@ -81,7 +124,7 @@ export function MentorAction({
           setOpen(true);
         }}
       >
-        Buka Mentor
+        Unlock · {UNLOCK_MENTOR_COST} coin
       </button>
       {open ? (
         <>
@@ -103,37 +146,38 @@ export function MentorAction({
             }}
           >
             <b id={`unlock-title-${botId}`} style={{ fontSize: 17 }}>
-              Buka {botName}?
+              Unlock {botName}?
             </b>
-            <p className="m" style={{ margin: "8px 0 16px" }}>
-              Setelah dibuka, {botName} masuk ke daftar <b>Mentor Saya</b> dan kamu bisa langsung chat
-              dengannya. Lanjutkan?
-            </p>
-            {unlock.isError ? (
-              <div className="er" role="alert" style={{ marginBottom: 12 }}>
-                Mentor belum bisa dibuka. Periksa koneksi lalu coba lagi.
+            {needCoins ? (
+              <div className="er" role="alert" style={{ margin: "12px 0 16px" }}>
+                Coin tidak cukup. Butuh {UNLOCK_MENTOR_COST} coin.
               </div>
-            ) : null}
-            <div className="row" style={{ gap: 10 }}>
-              <button
-                type="button"
-                className="btn out"
-                style={{ flex: 1 }}
-                disabled={unlock.isPending}
-                onClick={() => setOpen(false)}
+            ) : unlock.isError ? (
+              <div className="er" role="alert" style={{ margin: "12px 0 16px" }}>
+                {unlockErrorMessage(unlock.error)}
+              </div>
+            ) : (
+              <div style={{ height: 16 }} />
+            )}
+            {needCoins ? (
+              <Link
+                className="btn"
+                to="/mentee/beli-coin"
+                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
               >
-                Batal
-              </button>
+                Beli Coin <Icon name="ar" size={16} />
+              </Link>
+            ) : (
               <button
                 type="button"
                 className="btn"
-                style={{ flex: 1 }}
-                disabled={unlock.isPending}
+                style={{ width: "100%" }}
+                disabled={unlock.isPending || wallet.isPending}
                 onClick={() => unlock.mutate()}
               >
-                {unlock.isPending ? "Membuka..." : "Ya, Buka Mentor"}
+                {unlock.isPending ? "Membuka..." : `Bayar ${UNLOCK_MENTOR_COST} coin`}
               </button>
-            </div>
+            )}
           </div>
         </>
       ) : null}

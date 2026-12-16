@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Avatar, Icon, MentooLogo, Verified, pageHead, type IconName } from "@/components/mentoo/ui";
-import { COIN_PACKAGES, SIGNUP_BONUS_COINS, formatIdr } from "@/lib/coins";
+import { COIN_PACKAGES, SIGNUP_BONUS_COINS, formatPriceButton } from "@/lib/coins";
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -110,7 +110,12 @@ function Landing() {
             <div style={{ position: "relative" }}>
               <div className="ph">
                 <div className="row" style={{ paddingBottom: 8, borderBottom: "1px solid var(--l)" }}>
-                  <Avatar variant="p2" style={{ width: 30, height: 30 }} />
+                  <Avatar
+                    src="/mentors/holil-twin.jpg"
+                    text="H"
+                    variant="p2"
+                    style={{ width: 30, height: 30 }}
+                  />
                   <div>
                     <b className="sm">Holil-Twin</b>
                     <div className="sm" style={{ color: "var(--g)" }}>
@@ -320,26 +325,22 @@ function Landing() {
       <div className="sec">
         <div className="wrap">
           <h2>Mulai dengan mudah</h2>
-          <p className="sub">
-            Daftar gratis dapat {SIGNUP_BONUS_COINS} coin. Tambah lagi dengan membeli paket — hanya untuk akun
-            yang sudah masuk.
-          </p>
-          <div className="g3" style={{ maxWidth: 760, margin: "auto", alignItems: "stretch" }}>
+          <p className="sub">Kamu bisa mulai gratis atau pilih paket coin sesuai kebutuhan.</p>
+          <div className="coin-hero-ban">
+            <b>Daftar Gratis — Dapat {SIGNUP_BONUS_COINS} Coin</b>
+            <span className="coin-hero-tag">Untuk 1 Bulan</span>
+          </div>
+          <div className="g3 price-grid">
             {COIN_PACKAGES.map((p) => (
               <div className={`card price ${p.pop ? "pop" : ""}`} key={p.id}>
-                {p.pop ? <div className="price-badge">Paling dipilih</div> : null}
-                <div className="coin-amt">{p.coins}</div>
-                <div className="coin-lbl">coin</div>
-                <div className="m" style={{ fontSize: 11, marginBottom: 10 }}>
-                  {p.note}
+                <div className="coin-amt">
+                  {p.coins} <span>coin</span>
                 </div>
                 <ul>
-                  {p.items.map((x) => (
-                    <li key={x}>
-                      <Icon name="chk" />
-                      {x}
-                    </li>
-                  ))}
+                  <li>
+                    <Icon name="chk" />
+                    {p.duration}
+                  </li>
                 </ul>
                 <Link
                   className="btn"
@@ -347,7 +348,7 @@ function Landing() {
                   to="/mentee/beli-coin"
                   search={{ paket: p.id }}
                 >
-                  {formatIdr(p.priceIdr)}
+                  {formatPriceButton(p.priceIdr)}
                 </Link>
               </div>
             ))}

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { MentorAction, useMyMentorIds } from "@/components/mentoo/unlock";
 import { Avatar, Icon, LoadFailed, MenteeShell, Verified, mentorDisplayName, pageHead } from "@/components/mentoo/ui";
+import { WalletChip } from "@/components/mentoo/wallet";
 import { supabase } from "@/integrations/supabase/browser-client";
 
 export const Route = createFileRoute("/_authenticated/mentee/cari")({
@@ -79,22 +80,28 @@ function CariMentor() {
       (b.institution ?? "").toLowerCase().includes(needle) ||
       b.specialist.some((s) => s.toLowerCase().includes(needle)),
   );
+  // Mentor Saya strip: all unlocked mentors (ignore search filter so the strip stays complete).
+  const mineAll = bots.data.filter((b) => unlockedIds.has(b.id));
   const mineList = matches.filter((b) => unlockedIds.has(b.id));
-  const lockedList = matches.filter((b) => !unlockedIds.has(b.id));
-  const list = tab === "saya" ? mineList : lockedList;
-  const mineTotal = bots.data.filter((b) => unlockedIds.has(b.id)).length;
-  const lockedTotal = bots.data.length - mineTotal;
+  // Terbaru: keep unlocked mentors visible; "Lihat semua" / tab saya focuses on unlocked only.
+  const list = tab === "saya" ? mineList : matches;
+  const mineTotal = mineAll.length;
 
   function emptyText() {
     if (needle) return `Tidak ada mentor untuk “${q.trim()}”.`;
-    if (tab === "saya") return "Belum ada mentor yang dibuka. Buka mentor di tab Semua Mentor.";
+    if (tab === "saya") return "Belum ada mentor yang dibuka. Buka mentor di bagian Terbaru di bawah.";
     if (bots.data!.length === 0) return "Belum ada mentor terverifikasi untuk ditampilkan.";
-    return "Semua mentor sudah kamu buka.";
+    return "Tidak ada mentor untuk ditampilkan.";
   }
 
   return (
     <MenteeShell on="/mentee/cari">
-      <h3 className="cm-title">Cari Mentor</h3>
+      <div className="mentee-top">
+        <h3 className="cm-title" style={{ margin: 0 }}>
+          Cari Mentor
+        </h3>
+        <WalletChip userId={user.id} />
+      </div>
 
       <div className="cm-search">
         <label className="cm-field" htmlFor="cari-mentor-q">
@@ -123,30 +130,34 @@ function CariMentor() {
       </div>
 
       <div className="cm-strip">
-        {mineList.length > 0 ? (
+        {mineAll.length > 0 ? (
           <>
-            <div className="cm-card">
-              <div className="cm-top">
-                <Avatar
-                  src={mineList[0].photo_url}
-                  text={mentorDisplayName(mineList[0].name).charAt(0).toUpperCase()}
-                  style={{ width: 44, height: 44, background: "#fff", color: "#0a3fa8", fontWeight: 800 }}
-                />
-                <div>
-                  <div className="cm-name">{mentorDisplayName(mineList[0].name)}</div>
-                  <div className="cm-meta">{mineTotal} mentor dibuka</div>
+            {mineAll.map((b) => (
+              <div className="cm-card" key={b.id}>
+                <div className="cm-top">
+                  <Avatar
+                    src={b.photo_url}
+                    text={mentorDisplayName(b.name).charAt(0).toUpperCase()}
+                    style={{ width: 44, height: 44, background: "#fff", color: "#0a3fa8", fontWeight: 800 }}
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="cm-name">{mentorDisplayName(b.name)}</div>
+                    <div className="cm-meta">
+                      {mineTotal} mentor dibuka
+                    </div>
+                  </div>
+                </div>
+                <div className="cm-actions">
+                  <MentorAction
+                    userId={user.id}
+                    botId={b.id}
+                    botName={mentorDisplayName(b.name)}
+                    unlocked
+                    className="btn cm-chat"
+                  />
                 </div>
               </div>
-              <div className="cm-actions">
-                <MentorAction
-                  userId={user.id}
-                  botId={mineList[0].id}
-                  botName={mentorDisplayName(mineList[0].name)}
-                  unlocked
-                  className="btn cm-chat"
-                />
-              </div>
-            </div>
+            ))}
             <button type="button" className="cm-new" onClick={() => setTab("semua")}>
               <span className="cm-plus">
                 <Icon name="plus" />
@@ -218,9 +229,13 @@ function CariMentor() {
                     <Icon name="fire" size={12} /> Twin Ready
                   </span>
                 </div>
-                <div className="cm-sub2">
-                  {b.specialist.join(" · ") || (b.institution ?? "—")}
-                </div>
+                {b.specialist.length > 0 || b.institution?.trim() ? (
+                  <div className="cm-sub2">
+                    {b.specialist.length > 0
+                      ? b.specialist.join(" · ")
+                      : b.institution}
+                  </div>
+                ) : null}
                 <div className="cm-sub2">
                   <span className="cm-star">★</span> {b.rating} ({b.rating_count}) &nbsp;{" "}
                   {b.total_mentees} mentee
@@ -236,7 +251,7 @@ function CariMentor() {
                 className="btn cm-open"
                 onUnlocked={() => {
                   setNotice(`${mentorDisplayName(b.name)} berhasil dibuka dan sekarang ada di Mentor Saya.`);
-                  setTab("saya");
+                  setTab("semua");
                 }}
               />
             </div>

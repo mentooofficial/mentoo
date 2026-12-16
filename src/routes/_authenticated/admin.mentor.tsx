@@ -112,7 +112,9 @@ function KelolaMentor() {
       setNoticeOk(false);
       const msg = errorText(err);
       if (/admin_set_mentor_active|PGRST202|Could not find the function|schema cache/i.test(msg)) {
-        setNotice("Fungsi belum ada di database. Jalankan sql/admin_mentor_verify.sql di Supabase SQL Editor.");
+        setNotice(
+          "Fungsi belum ada di database. Jalankan sql/mentor_access_and_revenue.sql di Supabase SQL Editor.",
+        );
         return;
       }
       if (/not allowed/i.test(msg)) {
@@ -146,7 +148,9 @@ function KelolaMentor() {
       setNoticeOk(false);
       const msg = errorText(err);
       if (/admin_set_mentor_verified|PGRST202|Could not find the function|schema cache/i.test(msg)) {
-        setNotice("Fungsi belum ada di database. Jalankan sql/admin_mentor_verify.sql di Supabase SQL Editor.");
+        setNotice(
+          "Fungsi belum ada di database. Jalankan sql/mentor_access_and_revenue.sql di Supabase SQL Editor.",
+        );
         return;
       }
       if (/not allowed/i.test(msg)) {

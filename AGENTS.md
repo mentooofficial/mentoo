@@ -38,8 +38,11 @@ use the editor.
 
 ## Coin wallet
 - New mentees get 100 coins on sign-up (`mentee_users.coins`; trigger `handle_new_user` and column default). Why: signup bonus.
-- Packages (landing + `/mentee/beli-coin`): Rp20.000→100, Rp80.000→300, Rp150.000→500; cards highlight coin amount, buttons show price (`src/lib/coins.ts`). Why: purchase CTA is price-first.
+- Packages (landing + `/mentee/beli-coin`): signup bonus 100 (gratis), Rp20.000→180, Rp30.000→350, Rp100.000→1100; landing shows duration + price on the button (`src/lib/coins.ts`). Why: purchase CTA is price-first. Manual SQL update: `sql/coin_packages_update.sql`.
 - Only signed-in mentees can buy: landing buy links to `/mentee/beli-coin?paket=…` (auth gate + `next` return); checkout picks a dummy payment method then RPC `confirm_coin_purchase` adds coins and writes `coin_purchases`. Why: wallet and payment choice must be persisted server-side. Manual SQL: `sql/coin_wallet.sql` (coins column grants, purchases table, RPC, signup trigger).
+- Unlocking a mentor costs 50 coins: RPC `unlock_mentor_bot` deducts from `mentee_users.coins` and appends the bot id to `my_mentors` (idempotent if already unlocked; `insufficient_coins` when balance is low). Client cannot UPDATE `my_mentors` directly. Manual SQL: `sql/unlock_mentor_coin.sql`.
+- Each chat turn (1 mentee message + 1 mentor reply) costs 1 coin via RPC `spend_chat_coin` before the message is sent. Manual SQL: `sql/chat_message_coin.sql`.
+- Revenue split: after mentee spend, `mentoo_split_mentee_spend` credits 30% (floor) to `mentor_users.coins` and the remainder to `admin_users.coins`. Unlock 50 → 15/35; chat 1 → 0/1. Manual SQL: `sql/mentor_access_and_revenue.sql`.
 
 ## Mentoo UI
 - The Mentoo look is the user's own CSS, ported verbatim into the end of `src/styles.css` (short class names such as `.card`, `.btn`, `.row`); pages use those classes inside a `.mentoo` wrapper instead of Tailwind utilities. Why: the user requires the screens to match their supplied HTML exactly.
@@ -54,10 +57,11 @@ use the editor.
 - Form rules and the interest list live in `src/lib/mentee-profile.ts`. Why: sign-up, completion and tests share one definition.
 
 ## Mentor portal
-- `_authenticated/mentor.tsx` loads the user's `mentor_users` row (keyed by the account id) plus nested `mentor_bots`, and shows the application form until the mentor row exists, then provides it through `useMentor()`; shared mentor pieces live in `src/components/mentoo/mentor.tsx`. Why: onboarding must come before any mentor screen.
+- `_authenticated/mentor.tsx` loads the user's `mentor_users` row (keyed by the account id) plus nested `mentor_bots`, shows the application form until the mentor row exists, then a waiting screen until `status=active` and bot `verified`, then a privacy-agreement step (`MentorPrivacyAgreement` → RPC `mentor_accept_privacy`) until `privacy_accepted_at` / `privacy_version` match, then provides data through `useMentor()`; shared mentor pieces live in `src/components/mentoo/mentor.tsx`. Why: Twin Vault/Profil open only after admin approval and privacy consent (step 2).
+- Privacy policy copy lives in `src/lib/mentor-privacy.ts` (notes year-2 renewal of 3000 mentor coins; UI/payment not built yet). Why: consent is required after verify, not on the initial application.
 - `/auth?tujuan=mentor` is the same sign-in page aimed at the mentor portal: sign-up asks for email and password only and returns to `/mentor`. Why: mentor details are collected by the application form, not at sign-up.
 - Mentor form, CV and Twin Vault rules live in `src/lib/mentor-profile.ts`; the CV is one PDF per mentor in the private `mentor-cv` bucket (`cv_url` stores the path). Why: the browser check alone can be bypassed.
-- `mentor_users.status` is not writable by the mentor (column-level grants). Why: verification is decided by Mentoo, not by the applicant.
+- `mentor_users.status` is not writable by the mentor (column-level grants). Why: verification is decided by Mentoo, not by the applicant. Manual SQL for wallets + verify RPCs: `sql/mentor_access_and_revenue.sql`.
 - Twin Vault settings live on `mentor_bots`; document entries live in `knowledge` (title, type file|text, content, file_url, extracted_text JSON, is_enabled) keyed by `mentor_bot_id`, files in private bucket `mentor-knowledge`; the entry cap is enforced by a database trigger. Why: the Twin Vault must persist reference docs the bot can read.
 - Manual SQL for the knowledge table: `sql/knowledge_table.sql`. Why: Lovable owns migrations; run this in the Supabase SQL Editor.
 - A mentee must unlock a mentor before chatting: unlocking (confirmation dialog, `MentorAction` in `src/components/mentoo/unlock.tsx`) adds the bot id to `mentee_users.my_mentors`; Cari Mentor splits "Mentor Saya" (unlocked) from "Semua Mentor" (locked); `/mentee/chat` has no tab-bar entry and redirects to Cari Mentor without `?bot=`. Why: chat access is gated by unlocking, and the page is only reached from a mentor's Chat button.
